@@ -4,12 +4,13 @@
 // Motion (prototype): the espresso panel slides down from the top, then the rows rise one after another.
 import Logo from '../assets/icons/logo.svg';
 import header from '../content/header.json';
+import { url } from '../lib/url';
 import MenuList from './ui/MenuList.astro';
 const { base = '' } = Astro.props as { base?: string };   // "/" on pages other than the landing
 ---
 <dialog class="menu" id="menu" aria-label={header.menuLabel} data-menu>
   <div class="menu__top">
-    <a class="menu__home" href={header.home.href} aria-label={header.home.label}>
+    <a class="menu__home" href={url(header.home.href)} aria-label={header.home.label}>
       <Logo aria-hidden="true" />
       <span aria-hidden="true">{header.brand}</span>
     </a>

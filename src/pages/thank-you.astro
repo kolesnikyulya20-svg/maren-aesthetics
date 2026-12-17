@@ -11,6 +11,7 @@ import Button from '../components/ui/Button.astro';
 import book from '../content/book.json';
 import ty from '../content/thank-you.json';
 import { asset } from '../lib/image';
+import { url } from '../lib/url';
 
 const cal = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
 const arrow = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>';
@@ -49,7 +50,7 @@ const tips = (list: { title: string; text: string }[], key: string) => ({ list, 
             </div>
           </div>
           <span data-only="booked"><Button variant="outline" label={ty.booked.directions.label} href={ty.booked.directions.href} target="_blank" rel="noopener" /></span>
-          <span data-only="wait"><Button label={ty.waitlist.cta.label} href={ty.waitlist.cta.href} /></span>
+          <span data-only="wait"><Button label={ty.waitlist.cta.label} href={url(ty.waitlist.cta.href)} /></span>
         </div>
       </div>
 
@@ -90,7 +91,7 @@ const tips = (list: { title: string; text: string }[], key: string) => ({ list, 
         <h2 id="ty-change" data-f="change-title">{ty.change.title}</h2>
         <p data-f="change-text">{ty.change.text}</p>
       </div>
-      <Button variant="outline" label={ty.change.back.label} href={ty.change.back.href} />
+      <Button variant="outline" label={ty.change.back.label} href={url(ty.change.back.href)} />
     </section>
   </main>
   <Footer />
@@ -102,11 +103,12 @@ const tips = (list: { title: string; text: string }[], key: string) => ({ list, 
   import { rise } from '../scripts/gsap';
   import ty from '../content/thank-you.json';
   import book from '../content/book.json';
+  import { url } from '../lib/url';
 
   type Visit = { wait: boolean; path: 'consult' | 'treat'; what: string; price: string; min: number; date: string | null; time: string | null; nurse: string; nurseFull: string; phone: string };
   // ?demo shows a sample visit (for the phone preview, sections/site-mobile-preview.html) when nothing was booked in this tab
   const raw = sessionStorage.getItem('maren-visit') ?? (new URLSearchParams(location.search).has('demo') ? JSON.stringify(ty.demo) : null);
-  if (!raw) location.replace(ty.noVisitHref);   // nothing booked in this tab: back to the form
+  if (!raw) location.replace(url(ty.noVisitHref));   // nothing booked in this tab: back to the form
   else show(JSON.parse(raw));
 
   function show(v: Visit) {

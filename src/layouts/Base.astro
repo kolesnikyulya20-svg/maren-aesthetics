@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import Loader from '../components/Loader.astro';
 import site from '../content/site.json';
+import { url as link } from '../lib/url';
 
 interface Props { title: string; description: string; loader?: boolean; noindex?: boolean }
 const { title, description, loader = true, noindex = false } = Astro.props;   // the preloader belongs to the landing; other pages open at once
@@ -9,7 +10,7 @@ const { title, description, loader = true, noindex = false } = Astro.props;   //
 // absolute URLs need the live domain: set `site` in astro.config.mjs once the site is hosted (until then they stay relative)
 const abs = (path: string) => (Astro.site ? new URL(path, Astro.site).href : path);
 const url = abs(Astro.url.pathname);
-const og = site.ogImage;
+const og = { ...site.ogImage, src: link(site.ogImage.src) };
 ---
 <!doctype html>
 <html lang="en">
@@ -21,10 +22,10 @@ const og = site.ogImage;
     {noindex ? <meta name="robots" content="noindex, follow" /> : <link rel="canonical" href={url} />}
     <meta name="theme-color" content={site.themeColor} />
 
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="icon" href={link('/favicon.svg')} type="image/svg+xml" />
+    <link rel="icon" href={link('/favicon-32.png')} type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href={link('/apple-touch-icon.png')} />
+    <link rel="manifest" href={link('/site.webmanifest')} />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.name} />

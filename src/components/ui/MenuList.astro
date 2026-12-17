@@ -4,13 +4,14 @@
 import { Image } from 'astro:assets';
 import menu from '../../content/menu.json';
 import { asset } from '../../lib/image';
+import { url } from '../../lib/url';
 
 type Link = { label: string; href: string; previews: string[] };
 type Item = Link & { sub?: Link[]; sign?: boolean };
 const items = menu.items as Item[];
 // on other pages the section links point back to the landing: "#book" → "/#book"
 const { base = '' } = Astro.props as { base?: string };
-const to = (href: string) => (href.startsWith('#') ? base + href : href);
+const to = (href: string) => url(href.startsWith('#') ? base + href : href);
 const side = ['left', 'right'];
 ---
   <ul class="wn__list">

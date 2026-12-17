@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import site from '../content/site.json';
+import { url } from '../lib/url';
 import Header from '../components/Header.astro';
 import Hero from '../components/sections/Hero.astro';
 import About from '../components/sections/About.astro';
@@ -23,7 +24,7 @@ import SiteNav from '../components/SiteNav.astro';
 const b = site.business;
 const ld = {
   '@context': 'https://schema.org', '@type': b.type, name: site.name, description: site.description,
-  ...(Astro.site && { url: Astro.site.href, image: new URL(site.ogImage.src, Astro.site).href }),
+  ...(Astro.site && { url: Astro.site.href, image: new URL(url(site.ogImage.src), Astro.site).href }),
   telephone: b.phone, email: b.email, priceRange: b.priceRange, foundingDate: b.founded, openingHours: b.hours,
   address: { '@type': 'PostalAddress', streetAddress: b.street, addressLocality: b.city, addressRegion: b.region, postalCode: b.postcode, addressCountry: b.country },
 };

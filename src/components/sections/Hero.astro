@@ -53,6 +53,7 @@ const words = hero.headline.map((line) => line.split(' '));
 <script>
   import { gsap, ScrollTrigger, reducedMotion } from '../../scripts/gsap';
   import { loading, whenOpened } from '../../scripts/intro';
+  import { url } from '../../lib/url';
 
   const hero = document.querySelector<HTMLElement>('[data-hero]')!;
 
@@ -87,7 +88,7 @@ const words = hero.headline.map((line) => line.split(' '));
       const im = new Image();
       im.decoding = 'async';
       im.onload = im.onerror = () => { loading.frames = ++done / count; if (Math.abs(i - state.f) < 1.5) draw(); };
-      im.src = `${path}${String(i + 1).padStart(3, '0')}${ext}`;
+      im.src = `${url(path)}${String(i + 1).padStart(3, '0')}${ext}`;
       frames[i] = im;
     };
     // first frame, then every 8th so scrubbing works early, then the rest once the page has loaded

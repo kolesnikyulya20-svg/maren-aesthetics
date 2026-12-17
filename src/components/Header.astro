@@ -4,9 +4,10 @@
 import Logo from '../assets/icons/logo.svg';
 import SearchIcon from '../assets/icons/search.svg';
 import header from '../content/header.json';
+import { url } from '../lib/url';
 ---
 <header class="header" data-header>
-  <a class="header__home" href={header.home.href} aria-label={header.home.label}>
+  <a class="header__home" href={url(header.home.href)} aria-label={header.home.label}>
     <Logo class="header__logo" aria-hidden="true" />
     <span class="header__brand" aria-hidden="true">{header.brand}</span>
   </a>
