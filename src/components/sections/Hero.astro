@@ -1,0 +1,334 @@
+---
+// Figma "Desktop / 01 Hero" (309:2); mobile from sections/prototype-mobile.html (same head turn, photo under the header).
+// Motion (prototype): intro on load, MAREN runs behind the face, the hero pins for 1800px while 121 frames turn the head.
+import { Image } from 'astro:assets';
+import Button from '../ui/Button.astro';
+import hero from '../../content/hero.json';
+import { asset } from '../../lib/image';
+
+const words = hero.headline.map((line) => line.split(' '));
+---
+<div class="hero-pin" data-hero-pin>
+<section class="hero" aria-labelledby="hero-title" data-hero data-frames={JSON.stringify(hero.frames)}>
+  <p class="hero__wordmark" aria-hidden="true">
+    <span class="hero__run" data-run>
+      {[0, 1, 2, 3].map(() => <span>{hero.wordmark}</span>)}
+    </span>
+  </p>
+
+  <div class="hero__photo" data-photo>
+    <Image
+      class="hero__image"
+      src={asset(hero.image.src)}
+      alt={hero.image.alt}
+      widths={[960, 1904]}
+      sizes="100vw"
+      loading="eager"
+      fetchpriority="high"
+    />
+    <canvas class="hero__canvas" aria-hidden="true" data-canvas></canvas>
+  </div>
+
+  <div class="hero__intro">
+    <span class="hero__clip"><span class="hero__tagline" data-rise>{hero.tagline}</span></span>
+    <span class="hero__clip hero__clip--btn"><span data-rise><Button label={hero.cta.label} href={hero.cta.href} /></span></span>
+  </div>
+
+  <h1 class="hero__title" id="hero-title">
+    {words.map((line) => (
+      <span class="hero__line">
+        {line.map((word, j) => <>{j > 0 && ' '}<span class="hero__word" data-word>{word}</span></>)}
+      </span>
+    ))}
+  </h1>
+
+  <div class="hero__meta">
+    <span class="hero__clip"><span data-rise>{hero.meta.since}</span></span>
+    <span class="hero__clip"><span data-rise>{hero.meta.lead}</span></span>
+    <span class="hero__clip"><span data-rise><span aria-hidden="true">↓</span> {hero.meta.scroll}</span></span>
+  </div>
+</section>
+</div>
+
+<script>
+  import { gsap, ScrollTrigger, reducedMotion } from '../../scripts/gsap';
+  import { loading, whenOpened } from '../../scripts/intro';
+
+  const hero = document.querySelector<HTMLElement>('[data-hero]')!;
+
+  if (!reducedMotion) whenOpened(intro);   // mobile too: the same intro over the still photo
+  if (!reducedMotion) scrubFrames();   // mobile too, as in the prototype
+
+  // ---- intro: photo settles, words come out of a blur one by one, the rest rises from behind a clip ----
+  function intro() {
+    const q = gsap.utils.selector(hero);   // only this section: other sections use data-word too
+    const tl = gsap.timeline({ onComplete: () => hero.classList.add('is-ready') });
+    tl.fromTo(q('[data-photo]'), { scale: 1.08 }, { scale: 1, duration: 1.6, ease: 'power3.out' }, 0)
+      .fromTo(q('[data-run]'), { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 1.2, ease: 'power3.out' }, 0.5)
+      .fromTo(q('[data-word]'), { opacity: 0, y: 34, filter: 'blur(14px)' },
+        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.8, ease: 'power3.out', stagger: 0.08 }, 0.25)
+      .fromTo(q('[data-rise]'), { yPercent: 110, y: 0 },   // y: 0 drops the px offset GSAP reads from the pre-intro CSS
+        { yPercent: 0, y: 0, duration: 1.25, ease: 'expo.out', stagger: { each: 0.06, from: 'start' } }, 0.62);
+  }
+
+  // ---- scroll scrubs the turn of the head: 121 cut-out frames drawn on a canvas (video seeking stutters) ----
+  function scrubFrames() {
+    const { path, ext, count } = JSON.parse(hero.dataset.frames!) as { path: string; ext: string; count: number };
+    const canvas = hero.querySelector<HTMLCanvasElement>('[data-canvas]')!;
+    const ctx = canvas.getContext('2d')!;
+    const frames: HTMLImageElement[] = [];
+    const state = { f: 0 };
+
+    let done = 0;
+    loading.frames = 0;
+    const ready = (im?: HTMLImageElement) => !!im && im.complete && im.naturalWidth > 0;
+    const load = (i: number) => {
+      if (frames[i]) return;
+      const im = new Image();
+      im.decoding = 'async';
+      im.onload = im.onerror = () => { loading.frames = ++done / count; if (Math.abs(i - state.f) < 1.5) draw(); };
+      im.src = `${path}${String(i + 1).padStart(3, '0')}${ext}`;
+      frames[i] = im;
+    };
+    // first frame, then every 8th so scrubbing works early, then the rest once the page has loaded
+    load(0);
+    for (let i = 8; i < count; i += 8) load(i);
+    const loadRest = () => { for (let i = 0; i < count; i++) load(i); };
+    document.readyState === 'complete' ? loadRest() : addEventListener('load', loadRest, { once: true });
+
+    const nearest = (i: number) => {
+      for (let d = 0; d < count; d++) {
+        if (ready(frames[i - d])) return frames[i - d];
+        if (ready(frames[i + d])) return frames[i + d];
+      }
+    };
+    // as in the prototype: the canvas has the frames' own size and CSS covers it (object-fit), so each draw is a plain copy
+    const paint = (im: HTMLImageElement, alpha: number) => {
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(im, 0, 0);
+    };
+    function draw() {
+      const i = Math.floor(state.f), k = state.f - i;
+      const a = nearest(i);
+      if (!a) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const b = frames[i + 1];
+      if (k > 0.01 && ready(b) && a === frames[i]) {
+        // true cross-fade: (1-k)·a + k·b added together, so hair that only one frame has fades instead of popping
+        ctx.globalCompositeOperation = 'lighter';
+        paint(a, 1 - k);
+        paint(b, k);
+        ctx.globalCompositeOperation = 'source-over';
+      } else paint(a, 1);
+      hero.classList.add('is-scrubbing');      // canvas now covers the still image
+    }
+    canvas.width = 1904; canvas.height = 1084;   // frame size (hero.json frames)
+    draw();
+
+    // as in the prototype: the first 1800 px of scroll map straight onto the frames, and the drawn frame
+    // follows with a soft time-based ease (~0.25 s), so it never lags far behind or snaps
+    let target = 0, last = performance.now();
+    gsap.ticker.add(() => {
+      const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      // a jump of more than half the turn (Back to top, an anchor link) lands at once instead of spinning the head back
+      const next = Math.abs(target - state.f) > count / 2 ? target : state.f + (target - state.f) * (1 - Math.exp(-dt * 4));
+      if (Math.abs(next - state.f) > 0.002) { state.f = next; draw(); }
+    });
+    // the hero holds with CSS sticky (as in the prototype: the browser keeps it still, no JS pin to jump on release)
+    ScrollTrigger.create({
+      trigger: hero.parentElement, start: 'top top', end: 'bottom bottom',
+      onUpdate: (st) => (target = st.progress * (count - 1)),
+    });
+  }
+</script>
+
+<style>
+  .hero-pin {
+    position: relative;
+    z-index: 1;   /* above About's MAREN: see-through, so the word shows behind the cut-out face */
+  }
+  .hero {
+    position: relative;
+    overflow: hidden;
+    color: var(--color-text-espresso);
+  }
+
+  @media (min-width: 1024px) {
+    .hero-pin { height: calc(100vh + var(--hero-scrub)); }   /* the head turns over --hero-scrub of scroll */
+    .hero {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    /* desktop: one still MAREN behind the cut-out face (no running line); it leaves with the hero */
+    .hero__wordmark {
+      position: absolute;
+      inset: 50% 0 auto;
+      transform: translateY(-50%);
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      font: var(--weight-regular) var(--size-wordmark) / var(--line-wordmark) var(--font-display);
+      letter-spacing: var(--tracking-wordmark);
+      color: var(--color-base-sand);
+      white-space: nowrap;
+    }
+    .hero__run > span + span { display: none; }
+    .hero__photo {
+      position: absolute;
+      inset: 0;
+    }
+    .hero__image,
+    .hero__canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: right center;
+    }
+    .hero.is-scrubbing .hero__image { visibility: hidden; }
+    /* soft hand-over to About: the neck melts into a blur and the page white instead of ending on a hard edge */
+    .hero__photo::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      height: 28%;
+      pointer-events: none;
+      background: linear-gradient(to bottom, transparent, var(--color-base-white) 92%);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      -webkit-mask-image: linear-gradient(to bottom, transparent, #000 60%);
+      mask-image: linear-gradient(to bottom, transparent, #000 60%);
+    }   /* frames are cut-outs: the still would show through */
+
+    .hero__intro {
+      position: absolute;
+      top: calc(var(--header-offset) + var(--space-40));
+      right: var(--layout-page-margin);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: var(--space-20);
+    }
+    .hero__tagline {
+      display: block;
+      font: var(--weight-regular) var(--size-body-l) / var(--line-body-l) var(--font-text);
+    }
+
+    /* text rises from behind a clip; the clip opens up once the intro is over so focus rings are not cut */
+    .hero__clip {
+      display: block;
+      overflow: hidden;
+    }
+    .hero__clip > span { display: block; }
+    .hero__clip--btn { padding: var(--space-4) 0; }   /* Figma wrapper around the button */
+    .hero.is-ready .hero__clip { overflow: visible; }
+
+    .hero__title {
+      position: absolute;
+      right: var(--layout-page-margin);
+      bottom: calc(var(--space-40) + var(--line-body-m) + var(--space-48) + var(--space-4));
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      font: var(--weight-regular) var(--size-headline) / var(--line-headline) var(--font-display);
+      font-size: min(var(--size-headline), 8.9vw); line-height: min(var(--line-headline), 8.34vw);   /* 1024–1439: scales with the 1440 layout, keeps clear of the face */
+    }
+    .hero__line { display: block; white-space: nowrap; }   /* real spaces keep Figma word spacing */
+    .hero__word { display: inline-block; }
+
+    .hero__meta {
+      position: absolute;
+      left: var(--layout-page-margin);
+      right: var(--layout-page-margin);
+      bottom: var(--space-40);
+      display: flex;
+      justify-content: space-between;
+      font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text);
+      letter-spacing: var(--tracking-body);
+    }
+  }
+
+  /* Mobile 375 (prototype): the face sits under the header, its left part, melting into white; the copy stacks below it */
+  @media (max-width: 1023.98px) {
+    .hero-pin { height: calc(100svh + var(--hero-scrub)); }   /* the head turns over --hero-scrub of scroll, as on desktop */
+    .hero {
+      position: sticky;
+      top: 0;
+      min-height: 100svh;
+      /* the photo takes what the window leaves above the copy, never less than 440 (375×812 gets exactly 440) */
+      --ph: max(var(--m-hero-photo-height), 100svh - var(--m-hero-photo-top) - var(--m-hero-copy-room));
+      padding: calc(var(--m-hero-photo-top) + var(--ph) - var(--space-64)) var(--layout-page-margin) var(--space-24);
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .hero__wordmark {
+      position: absolute;
+      left: 0;
+      bottom: var(--space-96);
+      margin: 0;
+      font: var(--weight-regular) var(--size-wordmark) / var(--line-wordmark) var(--font-display);
+      letter-spacing: var(--tracking-wordmark);
+      color: var(--color-base-linen);
+      white-space: nowrap;
+    }
+    .hero__run { display: inline-flex; animation: hero-run 45s linear infinite; }
+    .hero__run > span { padding-right: .35em; }
+    @keyframes hero-run { to { transform: translateX(-50%); } }
+
+    .hero__photo {
+      position: absolute;
+      top: var(--m-hero-photo-top);
+      left: calc(50% - var(--ph) * .58);   /* the head sits 33% across a 1.756 wide frame: .33 × 1.756 ≈ .58 of its height */
+      height: var(--ph);
+      -webkit-mask-image: linear-gradient(to bottom, black 81%, transparent);
+      mask-image: linear-gradient(to bottom, black 81%, transparent);
+    }
+    .hero__image { display: block; width: auto; max-width: none; height: 100%; }   /* no max-width: it squeezed the face to the box */
+    .hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }   /* same box as the still: frames share its 1904×1084 size */
+    .hero.is-scrubbing .hero__image { visibility: hidden; }   /* keeps its width, so the box stays */
+
+    .hero__title {
+      position: relative;
+      order: 1;
+      margin: 0;
+      font: var(--weight-regular) var(--size-headline) / var(--line-headline) var(--font-display);
+    }
+    .hero__line { display: block; }
+    .hero__intro {
+      position: relative;
+      order: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-12);
+      margin-top: var(--space-20);
+    }
+    .hero__tagline { font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text); }
+    .hero__meta {
+      position: relative;
+      order: 3;
+      display: flex;
+      justify-content: space-between;
+      margin-top: var(--space-24);
+      font: var(--weight-regular) var(--size-body-s) / var(--line-body-s) var(--font-text);
+      letter-spacing: var(--tracking-body);
+    }
+  }
+
+  /* hidden before the intro runs, so nothing flashes; only with JS on and motion allowed */
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    :global(.js) .hero__word { opacity: 0; }
+    :global(.js) .hero__clip > span { transform: translateY(110%); }
+    :global(.js) .hero__run { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero__run { animation: none; }
+  }
+</style>

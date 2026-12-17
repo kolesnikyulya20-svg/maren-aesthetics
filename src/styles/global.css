@@ -1,0 +1,27 @@
+@import './fonts.css';
+@import './variables.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-padding-top: var(--header-offset); }
+
+/* phones scroll with an overlay bar; a desktop browser showing the mobile site (the phone preview iframe)
+   would otherwise take 15px for a classic scrollbar and shift the whole page left */
+@media (max-width: 1023.98px) {
+  html { scrollbar-width: none; }
+  html::-webkit-scrollbar { display: none; }
+}
+
+body {
+  margin: 0;
+  background: var(--color-base-white);
+  color: var(--color-text-espresso);
+  font: var(--weight-light) var(--size-body-l) / var(--line-body-l) var(--font-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+img { display: block; max-width: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

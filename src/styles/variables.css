@@ -1,0 +1,274 @@
+/* Design tokens from Figma idolQJB4lm6YIpbnAS9YmN, collections "Maren 8pt / Color · Spacing · Type".
+   Mobile-first: :root holds the Mobile 375 mode, the media query switches to Desktop 1440.
+   Names follow Figma: base/linen → --color-base-linen, space/16 → --space-16. */
+
+:root {
+  /* ---- Color (mode Light) ---- */
+  --color-base-white: #FFFFFF;
+  --color-base-linen: #F6F1EA;
+  --color-base-sand: #E9DFD2;
+  --color-base-stone: #DCCDBB;
+  --color-base-taupe: #C4B19A;
+  --color-text-espresso: #3B2A22;
+  --color-text-cocoa: #6E5A4C;
+  --color-accent-caramel: #8A6440;
+  --color-feedback-terracotta: #B4492F;
+  --color-overlay-white-90: rgb(255 255 255 / .9);
+  --color-overlay-white-35: rgb(255 255 255 / .35);
+  --color-overlay-espresso-30: rgb(59 42 34 / .3);
+  --color-overlay-espresso-32: rgb(59 42 34 / .32);
+  --color-overlay-espresso-42: rgb(59 42 34 / .42);
+  --color-overlay-espresso-45: rgb(59 42 34 / .45);
+
+  /* ---- Spacing (8pt, half step 4) ---- */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-96: 96px;
+
+  --radius-xs: 8px;   /* list thumbnails (Figma r8) */
+
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-full: 999px;
+
+  --layout-frame-width: 375px;
+  --layout-page-margin: 24px;
+  --layout-gutter: 16px;
+  --layout-section-gap: 64px;
+
+  /* ---- Type ---- */
+  --font-display: 'Italiana', serif;      /* no Cyrillic glyphs: Ukrainian headings fall back to --font-text */
+  --font-text: 'Onest', system-ui, sans-serif;
+
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --size-display: 52px;      --line-display: 52px;
+  --size-heading-h2: 44px;   --line-heading-h2: 44px;
+  --size-heading-h3: 32px;   --line-heading-h3: 40px;
+  --size-heading-h4: 24px;   --line-heading-h4: 28px;
+  --size-body-l: 16px;       --line-body-l: 24px;
+  --size-body-m: 14px;       --line-body-m: 20px;
+  --size-body-s: 12px;       --line-body-s: 16px;
+  --size-label-button: 14px; --line-label-button: 20px;
+  --size-overline: 10px;     --line-overline: 20px;
+
+  /* Text styles outside the Type collection, copied from Figma text styles (Mobile 375 / Desktop 1440) */
+  --size-label-l: 14px;      --line-label-l: 20px;        /* Label/14·20 Medium → Label/16·20 Medium (button) */
+  --tracking-body: .02em;                                 /* Body/14·20 Regular · tracking +0.28 */
+  --size-headline: 72px;     --line-headline: 64px;       /* Display/72·64 → Wordmark/128·120 (hero "You, but rested") */
+  --size-wordmark: 140px;    --line-wordmark: 112px;      /* Wordmark/140·112 → Wordmark/380·380 */
+  --tracking-wordmark: .02em;                             /* +2.8 on 140 → +30.4 on 380 */
+  --tracking-label-wide: .3em;                            /* Label/12·20 Medium · tracking +3.6 (logo "AESTHETIC CLINIC") */
+
+  --size-loader-count: 96px;                               /* preloader counter (prototype; desktop 160) */
+  --size-loader-word: 32px;                               /* preloader wordmark (desktop 40) */
+  --line-display-l: 100px;                                /* Display/88·100 (About phrase) */
+  --line-body-relaxed: 28px;                              /* Body/16·28 Light (About copy) */
+  /* About layout, Figma "Desktop / 02 About" (309:78) */
+  --about-height: 684px;
+  --about-inset: 140px;                                   /* phrase left and top */
+  --about-indent-1: 16px;                                 /* line 2 (desktop 150) */
+  --about-indent-2: 140px;                                /* line 4 (desktop 470) */
+  --about-copy-left: 952px;
+  --about-copy-top: 532px;
+  --about-copy-width: 420px;
+  --about-wordmark-top: 152px;                            /* where MAREN settles behind the phrase (prototype) */
+  --pill-width: 52px;    --pill-height: 32px;             /* photo pills in the phrase (desktop 120×76) */
+  --tracking-overline: .06em;                             /* Overline/12·20 Regular · tracking +0.72 */
+  --tracking-overline-wide: .14em;                        /* Overline/12·12 Regular · tracking +1.68 */
+  /* Where to next, Figma "Desktop / 03 Where to next" (309:196) */
+  --menu-height: 760px;
+  --menu-inset: 48px;                                     /* side inset the dark block grows out of (prototype) */
+  --preview-width: 172px;   --preview-height: 212px;      /* hover previews beside a menu row */
+  --preview-offset: 212px;                                /* from the left / right edge */
+  --preview-top-left: -12px;   --preview-top-right: -120px;
+  --tracking-number: .08em;                               /* Body/14·20 Regular · tracking +1.12 (card number /01) */
+  /* Treatments, Figma "Desktop / 04–06 Treatments" (309:271, 309:367, 309:1195) */
+  --treatments-text-width: 300px;                         /* intro paragraph */
+  --card-max-height: 700px;                               /* a card is min(700, window − 140) tall, centred */
+  --card-text-width: 560px;
+  --card-go-height: 52px;   --card-go-icon: 36px;         /* "View treatment" pill and its round arrow */
+  --treatments-controls-height: 36px;
+  --treatments-skip-width: 160px;
+  --treatments-cards-width: 104px;   --treatments-list-width: 88px;
+  --treatments-list-columns: 44px 1fr 250px 72px 170px 84px;   /* number, name, concerns, time, price, photo */
+  --thumb-width: 84px;   --thumb-height: 48px;
+  /* Numbers, Figma "Desktop / 07 Numbers" (309:1366) */
+  --numbers-text-width: 330px;
+  --size-stat: 40px;   --size-stat-suffix: 20px;          /* Body/48·48 Light (mobile 40) · tracking −1.44, suffix Body/20·48 */
+  --tracking-stat: -.03em;
+  --stat-caption-width: 200px;
+  /* Claire, Figma "Desktop / 09 Claire — founder" (310:339) */
+  --claire-min-height: 760px;   --claire-max-height: 1000px;   /* one window tall, within these bounds */
+  --claire-panel-left: 440px;   --claire-panel-right: 332px;
+  --claire-photo-height: 180px;   /* desktop 232 */
+  --claire-text-width: 320px;
+  --size-display-xl: 112px;   --line-display-xl: 104px;    /* Display/112·104 · tracking +1.12 */
+  --tracking-display: .01em;
+  /* Team, Figma "Desktop / 10–12 Team" (310:423, 310:530, 310:633) */
+  --size-team-title: 128px;   --line-team-title: 128px;   /* Wordmark/128·128 */
+  --size-heading-h5: 20px;    --line-heading-h5: 24px;    /* Heading/20·24 (nurse quote) */
+  --team-card-max-height: 520px;
+  --team-card-room: 260px;                                 /* window height the cards leave free (prototype: min(520, vh − 260)) */
+  --team-eyebrow-top: 120px;
+  --team-wordmark-drop: -320px;                            /* MAREN starts this far up and comes down into place */
+  /* Clinic, Figma "Desktop / 13–16 Clinic" (310:754 … 310:922) */
+  /* mobile values from sections/prototype-mobile.html; desktop ones in the block below */
+  --size-clinic-title: 96px;    --line-clinic-title: 88px;
+  --clinic-sub-width: 220px;
+  --clinic-sub-bottom: 40px;
+  --size-clinic-point: 44px;   --line-clinic-point: 44px;
+  --clinic-point-width: 312px;                               /* mobile: a heading wraps inside this width */
+  --clinic-text-width: 292px;
+  --clinic-text-offset: 56px;                                 /* paragraph sits this far under the stage centre */
+  /* Reviews, Figma "Desktop / 17 Reviews — 1…4 of 4" (310:977 … 310:1265) */
+  --size-quote: 28px;   --line-quote: 32px;            /* Heading/48·52 on desktop, 28/32 on mobile (prototype) */
+  --tracking-stars: .2em;                              /* Body/16·20 · tracking +3.2 */
+  --review-height: 380px;
+  --review-side-width: 320px;
+  --review-sticky-top: 116px;                          /* under the header; each next card sits 16 lower */
+  --review-gap: 140px;
+  --reviews-top: 152px;
+  --review-pad-top: 44px;
+  --size-avatar: 64px;
+  /* Book a visit, Figma "Desktop / 18–33 Book a visit" (310:1368 …) */
+  --size-book-title: 180px;   --line-book-title: 160px;   /* Wordmark/180·160 (desktop only) */
+  --size-book-option: 32px;   --line-book-option: 32px;   /* option titles in the first choice */
+  --size-book-day: 18px;                                   /* day number in the day picker */
+  --size-sign-word: 64px;     --tracking-sign-word: .3em;  /* brass MAREN above the door: Display/64·64 · tracking +19.2 */
+  --tracking-sign-small: .46em;                            /* Label/12·20 SemiBold · tracking +5.52 */
+  --book-sign-left: 940px;                                 /* centre of the sign in the 1392 wide frame */
+  --book-narrow: 680px;                                    /* the photo narrows to the right by this much */
+  --book-left-top: 112px;
+  --book-left-width: 576px;
+  --book-option-icon: 52px;
+  --book-avatar: 56px;
+  --book-chip-height: 36px;
+  --book-field-height: 48px;
+  --book-note-height: 64px;
+  --book-control-height: 44px;   /* segment, time pills, small buttons */
+  --book-tr-height: 56px;
+  --book-spin: 16px;
+  --shadow-sign: drop-shadow(0 1px 0 rgb(255 255 255 / .55)) drop-shadow(1px 2px 3px rgb(59 42 34 / .3));
+  --color-overlay-espresso-28: rgb(59 42 34 / .28);
+  /* Footer, Figma "Desktop / 34 Footer" (311:1457) */
+  --size-footer-title: 32px;  --line-footer-title: 32px;  --tracking-footer-title: .02em;   /* Heading/40·40 · tracking +0.8 (mobile 32) */
+  --size-footer-word: 140px;  --line-footer-word: 112px;                                    /* Wordmark/300·240 (mobile 140·112) */
+  --footer-min-height: 760px;
+  --footer-top: 140px;
+  --footer-grid-width: 1100px;
+  --footer-word-bottom: 84px;
+  --footer-copy-right: 168px;
+  --footer-run-speed: 53px;   /* px per second, same pace as the Team running line */
+  /* ---- Thank-you page (Figma 40–42) ---- */
+  --ty-col-main: 640px;      --ty-col-photo: 576px;       /* text column · nurse photo */
+  --ty-photo-height: 720px;  --ty-door-height: 400px;     /* nurse photo · entrance photo */
+  --ty-lead-width: 520px;    --ty-lead-wide: 640px;       /* lead line · "Need to change it?" text */
+  --ty-term-width: 96px;                                  /* visit card: label column (desktop 160) */
+  --ty-pop-width: 320px;                                  /* "Add to calendar" popover */
+  --ty-sign-x: 67.8%; --ty-sign-top: 3.25%; --ty-sign-scale: .24;   /* brass sign on the entrance photo: 434 / 13 on 640×400 at .47 (Figma), scaled for the 327 wide mobile photo */
+
+  /* ---- Mobile 375 only (sections/prototype-mobile.html) ---- */
+  --m-hero-photo-top: 72px;      --m-hero-photo-height: 440px;   /* the cut-out face, whole head centred: 1904×1084 frame, at least 440 tall */
+  --m-hero-copy-room: 300px;                                     /* title, text, button and facts under the photo */
+  --m-claire-photo-height: 520px;
+  --m-book-band: 260px;                                    /* the entrance photo folds up into a band this tall over the form */
+  --m-book-sign-word: 36px;                                /* MAREN on the wall, letters 36 · logo 48 · subline 8 */
+  --m-book-sign-small: 8px;
+  --m-team-card-room: 200px;     /* cards are (window − 200) / 2 tall, as in the prototype */
+  --m-team-wordmark: 160px;      /* MAREN behind the heading */
+  --m-team-quote-line: 18px;     /* the quote on an open nurse card, 14/18 so all the details fit */
+
+  /* ---- Effects (Figma) ---- */
+  --shadow-soft: 0 8px 24px rgb(59 42 34 / .06);          /* Shadow/Soft */
+  --shadow-raised: 0 12px 40px rgb(59 42 34 / .12);       /* Shadow/Raised */
+  --shadow-header: 0 8px 24px rgb(59 42 34 / .08);
+  --shadow-toggle: 0 4px 12px rgb(59 42 34 / .22);       /* active Cards / List button */        /* Header frame drop shadow */
+
+  /* ---- Motion (Figma page «Здача», notes Motion) ---- */
+  --ease-out: cubic-bezier(.22, .61, .36, 1);             /* opacity and colour */
+  --duration-fast: 250ms;                                  /* hover colour */
+  --duration-bar: 610ms;                                   /* spring "bar": lines and fills */
+  --duration-soft: 790ms;
+  --duration-panel: 700ms;                                 /* spring "panel": the menu sliding down */
+  --menu-row-delay: 380ms;                                 /* menu rows start rising once the panel is mostly down */                                  /* spring "soft": header, text, cards */
+
+  /* ---- Layout ---- */
+  --header-offset: 88px;    /* fixed header 16 + 56 + 16: scroll-padding-top */
+
+  /* ---- Treatment page (Figma "Mobile / 08 Treatment page") ---- */
+  --tp-bar-height: 58px;      /* top bar: back, crumb, Book (desktop 66) */
+  --hero-scrub: 1800px;      /* scroll length of the head turn (hero, prototype) */
+  --sitenav-line: 200px;     /* right-edge navigator: hairline length and the thumb that slides on it (prototype) */
+  --sitenav-thumb: 36px;
+  --totop-size: 44px;        /* Back to top: round on phones, a 88 wide pill on desktop */
+  --totop-width: 44px;
+  --search-chip-height: 36px; /* search dialog (prototype): concern chips, results, empty state */
+  --search-input-size: var(--size-heading-h4); --search-input-line: var(--line-heading-h4);
+  --search-thumb: var(--space-64); --search-title-line: var(--line-heading-h4);
+  --search-empty-size: var(--size-heading-h3); --search-empty-line: var(--line-heading-h3);
+  --search-dym-size: var(--size-body-l); --search-text-width: 440px;
+  --tp-term-width: 110px;     /* "Treats", "Time"… column (desktop 160) */
+  --tp-hero-height: 360px;    /* Botox wide photo (desktop 560) */
+  --tp-photo-height: 380px;   /* the main photo on phones */
+  --tp-photo-small: 200px;    /* the two small ones under it */
+  --tp-lead-width: 420px;
+}
+
+/* Desktop 1440 mode */
+@media (min-width: 1024px) {
+  :root {
+    --layout-frame-width: 1440px;
+    --layout-page-margin: 64px;
+    --layout-gutter: 24px;
+    --layout-section-gap: 96px;
+
+    --size-display: 88px;      --line-display: 88px;
+    --tp-bar-height: 66px;   --tp-term-width: 160px;   --tp-hero-height: 560px;
+    --totop-width: 88px;
+    --search-input-size: 56px; --search-input-line: 60px; --search-thumb: 88px;   --search-title-line: 36px;   --search-empty-size: 40px; --search-empty-line: 44px; --search-dym-size: 18px;
+    --tp-facts-width: 560px;    /* right column: details, copy, button */
+    --tp-col-gap: 80px;         /* title column ↔ details column */
+    --size-heading-h2: 64px;   --line-heading-h2: 64px;
+    --line-heading-h3: 36px;
+    --size-overline: 12px;
+
+    --size-label-l: 16px;
+    --size-headline: 128px;    --line-headline: 120px;
+    --size-wordmark: 380px;    --line-wordmark: 380px;
+    --tracking-wordmark: .08em;
+
+    --header-offset: 112px;    /* fixed header 20 + 72 + 20 */
+
+    --about-indent-1: 150px;   --about-indent-2: 470px;
+    --pill-width: 120px;       --pill-height: 76px;
+    --size-loader-count: 160px;   --size-loader-word: 40px;
+    --size-stat: 48px;
+    --claire-photo-height: 232px;
+    --size-quote: 48px;        --line-quote: 52px;
+    --size-footer-title: 40px; --line-footer-title: 40px;
+    --size-footer-word: 300px; --line-footer-word: 240px;
+    --ty-term-width: 160px;
+    --ty-sign-x: 434px;        --ty-sign-top: 13px;   --ty-sign-scale: .47;
+    --size-clinic-title: 220px;   --line-clinic-title: 200px;   /* Wordmark/220·200 */
+    --clinic-sub-width: 320px;
+    --clinic-sub-bottom: 72px;
+    --size-clinic-point: 96px;   --line-clinic-point: 96px;   /* heading text in Figma is 96 tall, 612 wide for "Daylight rooms" */
+    --clinic-text-width: 460px;
+    --clinic-text-offset: 76px;
+  }
+}

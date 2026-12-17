@@ -1,0 +1,13 @@
+{
+  "eyebrow": "Reviews",
+  "title": "In their own words",
+  "score": { "value": "4.9", "star": "★", "label": "average from 312 Google reviews", "link": { "label": "Read all on Google ↗", "href": "#" } },
+  "starsLabel": "5 out of 5 stars",
+  "cta": { "label": "Book a free consultation", "href": "#book" },
+  "items": [
+    { "quote": "“My friends said I looked like I’d finally slept for a month. Sofia used less than I expected, and it was exactly enough.”", "source": "Google review · 5 weeks ago", "name": "Grace L.", "with": "with Sofia Reyes, RN", "avatar": "reviews/grace.jpg", "treatment": { "label": "View Cheek filler", "index": 4 }, "theme": "linen" },
+    { "quote": "“Three sessions and the sun spots from my twenties are gone. Hannah texted after each one to check on my skin.”", "source": "Google review · 2 months ago", "name": "Lauren K.", "with": "with Hannah Brooks, RN", "avatar": "reviews/lauren.jpg", "treatment": { "label": "View Moxi laser", "index": 5 }, "theme": "sand" },
+    { "quote": "“My lunch-break ritual now. A quiet room, a cup of tea, and I’m back at my desk glowing.”", "source": "Google review · 2 weeks ago", "name": "Nia W.", "with": "with Amara Okafor, RN", "avatar": "reviews/nia.jpg", "treatment": { "label": "View HydraFacial", "index": 3 }, "theme": "stone" },
+    { "quote": "“Dr. Wong told me which treatment I didn’t need before I even asked. That is why I trust her with the one I did.”", "source": "Google review · 4 months ago", "name": "Olivia D.", "with": "with Dr. Evelyn Wong", "avatar": "reviews/olivia.jpg", "treatment": { "label": "View Morpheus8", "index": 1 }, "theme": "espresso" }
+  ]
+}

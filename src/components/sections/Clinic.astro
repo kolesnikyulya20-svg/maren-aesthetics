@@ -1,0 +1,217 @@
+---
+// Figma "Desktop / 13 Clinic — title and photo", "14–16 Clinic — 01/03 … 03/03".
+// Mobile (sections/prototype-mobile.html): the same pinned scene, smaller type, headings wrap and sit centred.
+// Motion (prototype): the stage pins; a slim photo on the right grows to fill it, the title turns white and fades,
+// then three things about the place pass by: headings slide along a row, text and photo change with them.
+import { Image } from 'astro:assets';
+import clinic from '../../content/clinic.json';
+import { asset } from '../../lib/image';
+
+const n = clinic.points.length;
+const pad = (k: number) => String(k).padStart(2, '0');
+---
+<section class="cn" id="clinic" aria-labelledby="cn-title" data-cn>
+  <div class="cn__pin" data-pin>
+    <div class="cn__stage">
+      <h2 class="cn__title" id="cn-title" data-title>{clinic.title[0]}<br />{clinic.title[1]}</h2>
+      <p class="cn__sub" data-sub>{clinic.text}</p>
+
+      <div class="cn__frame" data-frame>
+        {clinic.points.map((p, k) => (
+          <Image class:list={['cn__img', { 'is-on': k === 0 }]} src={asset(p.image)} alt={p.alt} widths={[1400, 2400]} sizes="100vw" data-img />
+        ))}
+        <div class="cn__over" data-over>
+          <div class="cn__row" data-row>
+            {clinic.points.map((p, k) => <h3 class:list={['cn__h', { 'is-on': k === 0 }]} data-head>{p.title}</h3>)}
+          </div>
+          <div class="cn__texts">
+            {clinic.points.map((p, k) => <p class:list={['cn__p', { 'is-on': k === 0 }]} data-text>{p.text}</p>)}
+          </div>
+          <p class="cn__count" aria-hidden="true" data-count>{pad(1)} / {pad(n)}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { ScrollTrigger, reducedMotion, glide, rise, desktop, lenis } from '../../scripts/gsap';
+
+  const sec = document.querySelector<HTMLElement>('[data-cn]')!;
+  rise(sec.querySelectorAll('.cn__title, .cn__sub'));   // mobile: fade up as it scrolls in
+
+  if (!reducedMotion) {
+    const $ = (s: string) => sec.querySelector<HTMLElement>(s)!;
+    const $$ = (s: string) => [...sec.querySelectorAll<HTMLElement>(s)];
+    const frame = $('[data-frame]'), title = $('[data-title]'), sub = $('[data-sub]'), over = $('[data-over]'), row = $('[data-row]'), count = $('[data-count]');
+    const heads = $$('[data-head]'), lists = [heads, $$('[data-text]'), $$('[data-img]')];
+    const clamp = (t: number) => Math.max(0, Math.min(1, t)), ease = (t: number) => t * t * (3 - 2 * t);
+    const total = String(heads.length).padStart(2, '0');
+    let act = 0;
+
+    // same maths as the prototype: p is 0 → 1 over the pinned stretch
+    function paint(p: number) {
+      const g = ease(clamp(p / 0.3));   // the photo grows from a slim frame on the right to the whole stage
+      frame.style.clipPath = `inset(${(1 - g) * 22}% 0 ${(1 - g) * 22}% ${(1 - g) * 70}% round 16px)`;
+      title.classList.toggle('is-light', g > 0.55);
+      title.style.opacity = String(1 - clamp((p - 0.3) / 0.06));
+      sub.style.opacity = String(1 - clamp(g * 2));
+      over.style.opacity = String(clamp((p - 0.3) / 0.06));
+
+      const s = clamp((p - 0.36) / 0.6) * (heads.length - 1);   // 0 → 2 along the row of headings
+      const centre = (k: number) => heads[k].offsetLeft + heads[k].offsetWidth / 2;
+      const k0 = Math.floor(s), k1 = Math.min(heads.length - 1, k0 + 1), f = ease(s - k0);
+      row.style.transform = `translate(${frame.clientWidth / 2 - (centre(k0) + (centre(k1) - centre(k0)) * f)}px, -60%)`;
+      const k = Math.round(s);
+      if (k !== act) {
+        act = k;
+        lists.forEach((list) => list.forEach((el, i) => el.classList.toggle('is-on', i === k)));
+        count.textContent = `${String(k + 1).padStart(2, '0')} / ${total}`;
+      }
+    }
+    const draw = glide(paint);
+    const st = ScrollTrigger.create({ trigger: $('[data-pin]'), start: 'top top', end: 'bottom bottom', onUpdate: (st) => draw(st.progress), onRefresh: (st) => draw(st.progress, true) });
+
+    // phones (as in Book): a touch scroll can stop half way through a change, leaving two titles over each other;
+    // once it stops, glide to the nearest whole state: the start, the full photo, or one of the headings centred
+    if (!desktop) ScrollTrigger.addEventListener('scrollEnd', () => {
+      const p = st.progress, stops = [0, ...heads.map((_, k) => 0.36 + (0.6 * k) / (heads.length - 1))];
+      if (p <= 0 || p >= stops[stops.length - 1]) return;
+      const to = stops.reduce((a, b) => (Math.abs(b - p) < Math.abs(a - p) ? b : a));
+      if (Math.abs(to - p) < 0.003) return;
+      const top = st.start + to * (st.end - st.start);
+      lenis ? lenis.scrollTo(top) : scrollTo({ top, behavior: 'smooth' });
+    });
+  }
+</script>
+
+<style>
+  .cn {
+    position: relative;
+    background: var(--color-base-white);
+    color: var(--color-text-espresso);
+  }
+
+    .cn__pin { height: 360vh; }   /* one screen + 2.6 screens of scroll, as in the prototype */
+    .cn__stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: clip;
+      background: var(--color-base-white);
+    }
+
+    .cn__title {
+      position: absolute;
+      left: var(--layout-page-margin);
+      top: 44%;
+      z-index: 2;
+      margin: 0;
+      transform: translateY(-50%);
+      font: var(--weight-regular) var(--size-clinic-title) / var(--line-clinic-title) var(--font-display);
+      transition: color .4s var(--ease-out);
+    }
+    .cn__title.is-light { color: var(--color-base-white); }
+    .cn__sub {
+      position: absolute;
+      left: var(--layout-page-margin);
+      bottom: var(--clinic-sub-bottom);
+      z-index: 2;
+      width: var(--clinic-sub-width);
+      margin: 0;
+      font: var(--weight-light) var(--size-body-m) / var(--line-body-l) var(--font-text);
+      color: var(--color-text-cocoa);
+      transition: opacity .4s var(--ease-out);
+    }
+
+    .cn__frame {
+      position: absolute;
+      inset: var(--space-24);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--color-text-espresso);
+    }
+    .cn__img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity .7s var(--ease-out);
+    }
+    .cn__over {
+      position: absolute;
+      inset: 0;
+      background: var(--color-overlay-espresso-45);
+      color: var(--color-base-white);
+      opacity: 0;
+    }
+    .cn__row {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      display: flex;
+      gap: var(--space-96);
+      white-space: nowrap;
+      transform: translateY(-60%);
+    }
+    .cn__h {
+      margin: 0;
+      font: var(--weight-regular) var(--size-clinic-point) / var(--line-clinic-point) var(--font-display);
+      opacity: 0;
+      transition: opacity .4s var(--ease-out);
+    }
+    .cn__texts {
+      position: absolute;
+      left: 50%;
+      top: calc(50% + var(--clinic-text-offset));
+      width: var(--clinic-text-width);
+      transform: translateX(-50%);
+    }
+    .cn__p {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      margin: 0;
+      text-align: center;
+      font: var(--weight-light) var(--size-body-l) / var(--line-body-l) var(--font-text);
+      opacity: 0;
+      transform: translateY(var(--space-8));
+      transition: opacity .4s var(--ease-out), transform .5s var(--ease-out);
+    }
+    .cn__count {
+      position: absolute;
+      left: var(--space-40);
+      bottom: var(--space-32);
+      margin: 0;
+      font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text);
+      letter-spacing: var(--tracking-overline);
+      font-variant-numeric: tabular-nums;
+    }
+    .cn__img.is-on,
+    .cn__h.is-on { opacity: 1; }
+    .cn__p.is-on { opacity: 1; transform: none; }
+
+  /* Mobile 375 (prototype-mobile): same scene, the frame sits under the header */
+  @media (max-width: 1023.98px) {
+    .cn__title { left: var(--space-24); }
+    .cn__sub { left: var(--space-24); }
+    .cn__frame { inset: calc(var(--space-64) + var(--space-12)) var(--space-16) var(--space-16); }
+    .cn__row { gap: var(--space-64); }
+    .cn__h { flex: none; width: var(--clinic-point-width); white-space: normal; text-align: center; }
+    .cn__count { left: var(--space-24); bottom: var(--space-20); }
+  }
+
+  /* before the script runs, and with motion off, the stage shows the first point over the full photo */
+  @media (prefers-reduced-motion: reduce) {
+    .cn__pin { height: auto; }
+    .cn__stage { position: relative; }
+    .cn__title { clip-path: inset(50%); }   /* kept for screen readers */
+    .cn__sub { display: none; }
+    .cn__over { opacity: 1; }
+    .cn__row { left: 50%; transform: translate(-50%, -60%); }
+    .cn__h:not(.is-on) { display: none; }
+  }
+</style>

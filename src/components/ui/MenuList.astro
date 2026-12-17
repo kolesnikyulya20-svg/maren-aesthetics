@@ -1,0 +1,187 @@
+---
+// The list of sections with hover previews: shared by "Where to next" (Figma 03) and the Menu dialog (Figma 35).
+// Hovering a row wipes a caramel band across it and uncovers two page previews.
+import { Image } from 'astro:assets';
+import menu from '../../content/menu.json';
+import { asset } from '../../lib/image';
+
+type Link = { label: string; href: string; previews: string[] };
+type Item = Link & { sub?: Link[]; sign?: boolean };
+const items = menu.items as Item[];
+// on other pages the section links point back to the landing: "#book" → "/#book"
+const { base = '' } = Astro.props as { base?: string };
+const to = (href: string) => (href.startsWith('#') ? base + href : href);
+const side = ['left', 'right'];
+---
+  <ul class="wn__list">
+    {items.map((item) => (
+      <li class="wn__item">
+        <span class="wn__clip"><span data-row><a class="wn__link" href={to(item.href)}>{item.label}</a></span></span>
+        {item.sub && (
+          <span class="wn__clip wn__sub"><span data-row>
+            {item.sub.map((s) => <a href={to(s.href)}>{s.label}</a>)}
+          </span></span>
+        )}
+
+        {item.previews.map((src, i) =>
+          item.sign && i === 0 ? (
+            <span class={`wn__preview wn__preview--${side[i]} wn__door`} data-for="0">
+              <Image src={asset(src)} alt="" widths={[344]} sizes="172px" />
+              <span class="wn__sign" aria-hidden="true">
+                <svg width="76" height="76" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" /><path d="M14 68 C30 68 40 47 58 51 C75 55 85 74 106 64" /><circle class="wn__sign-dot" cx="98" cy="22" r="11" /></svg>
+                <span><b>{menu.sign.wordmark}</b><small>{menu.sign.tagline}</small></span>
+              </span>
+            </span>
+          ) : (
+            <Image class={`wn__preview wn__preview--${side[i]}`} data-for="0" src={asset(src)} alt="" widths={[344]} sizes="172px" />
+          )
+        )}
+        {item.sub?.map((s, n) => s.previews.map((src, i) => (
+          <Image class={`wn__preview wn__preview--${side[i]}`} data-for={n + 1} src={asset(src)} alt="" widths={[344]} sizes="172px" />
+        )))}
+      </li>
+    ))}
+  </ul>
+
+<style>
+  .wn__list a { color: inherit; text-decoration: none; }
+
+  @media (min-width: 1024px) {
+    /* centred list */
+    .wn__list {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      text-align: center;
+    }
+    .wn__item {
+      position: relative;
+      font: var(--weight-regular) var(--size-display) / var(--line-display-l) var(--font-display);
+    }
+    .wn__clip { display: block; overflow: hidden; }
+    .wn__clip > span { display: block; }
+
+    /* hovering a row wipes a caramel band across the whole width */
+    .wn__link {
+      position: relative;
+      isolation: isolate;
+      display: block;
+    }
+    .wn__link::before {
+      content: '';
+      position: absolute;
+      inset: .04em 0 .02em;
+      z-index: -1;
+      background: var(--color-accent-caramel);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform var(--duration-bar) var(--ease-out);
+    }
+    .wn__link:hover::before,
+    .wn__link:focus-visible::before { transform: scaleX(1); }
+    .wn__link:focus-visible { outline: none; }
+
+    /* About has three quick links under it: founder, team, clinic */
+    .wn__sub { margin: var(--space-8) 0; }
+    .wn__sub > span {
+      display: flex;
+      justify-content: center;
+      gap: var(--space-32);
+      font: var(--weight-regular) var(--size-overline) / var(--size-overline) var(--font-text);
+      letter-spacing: var(--tracking-overline-wide);
+      text-transform: uppercase;
+    }
+    .wn__sub a {
+      padding: var(--space-8) 0;
+      opacity: .7;
+      transition: opacity var(--duration-fast) var(--ease-out);
+    }
+    .wn__sub a:hover,
+    .wn__sub a:focus-visible {
+      opacity: 1;
+      text-decoration: underline;
+      text-underline-offset: 5px;
+    }
+    .wn__sub a:focus-visible { outline: none; }
+
+    /* two page previews open from the bottom beside the hovered row */
+    .wn__preview {
+      position: absolute;
+      z-index: 2;
+      width: var(--preview-width);
+      height: var(--preview-height);
+      border-radius: var(--radius-md);
+      object-fit: cover;
+      pointer-events: none;
+      clip-path: inset(100% 0 0 0 round var(--radius-md));
+      transform: translateY(var(--space-24));
+      transition: clip-path var(--duration-soft) var(--ease-out), transform var(--duration-soft) var(--ease-out);
+    }
+    .wn__preview--left { left: var(--preview-offset); top: var(--preview-top-left); }
+    .wn__preview--right { right: var(--preview-offset); top: var(--preview-top-right); transition-delay: 60ms; }
+
+    .wn__item:has(.wn__link:hover, .wn__link:focus-visible) [data-for="0"],
+    .wn__item:has(.wn__sub a:nth-child(1):is(:hover, :focus-visible)) [data-for="1"],
+    .wn__item:has(.wn__sub a:nth-child(2):is(:hover, :focus-visible)) [data-for="2"],
+    .wn__item:has(.wn__sub a:nth-child(3):is(:hover, :focus-visible)) [data-for="3"] {
+      clip-path: inset(0 round var(--radius-md));
+      transform: none;
+    }
+
+    /* the clinic front carries the same brass sign as the Book a visit photo, scaled to the thumbnail */
+    .wn__door { display: block; overflow: hidden; }
+    .wn__door img { width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; }
+    .wn__sign {
+      position: absolute;
+      left: calc(var(--space-96) + var(--space-8));
+      top: var(--space-8);
+      display: flex;
+      align-items: center;
+      gap: var(--space-24);
+      color: var(--color-accent-caramel);
+      transform: translateX(-50%) scale(.2);
+      transform-origin: top center;
+      filter: drop-shadow(1px 2px 3px var(--color-overlay-espresso-30));
+    }
+    .wn__sign svg { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; }
+    .wn__sign .wn__sign-dot { fill: currentColor; stroke: none; }
+    .wn__sign b {
+      display: block;
+      font: var(--weight-regular) var(--size-heading-h2) / var(--line-heading-h2) var(--font-display);
+      letter-spacing: var(--tracking-label-wide);
+      margin-right: calc(-1 * var(--tracking-label-wide));
+    }
+    .wn__sign small {
+      display: block;
+      margin-top: var(--space-12);
+      font: var(--weight-semibold) var(--size-body-s) / 1 var(--font-text);
+      letter-spacing: .46em;
+      text-transform: uppercase;
+    }
+  }
+
+  /* Mobile 375 (prototype): a plain centred list, 52/60 rows, no hover previews */
+  @media (max-width: 1023.98px) {
+    .wn__list { margin: 0; padding: 0; list-style: none; text-align: center; }
+    .wn__item { font: var(--weight-regular) var(--size-display) / calc(var(--size-display) + var(--space-8)) var(--font-display); }
+    .wn__clip { display: block; overflow: hidden; }
+    .wn__clip > span { display: block; }
+    .wn__link { display: block; }
+    .wn__sub { margin: 0 0 var(--space-12); }
+    .wn__sub > span {
+      display: flex;
+      justify-content: center;
+      gap: var(--space-16);
+      font: var(--weight-regular) var(--size-body-s) / var(--size-body-s) var(--font-text);
+      letter-spacing: var(--tracking-overline-wide);
+      text-transform: uppercase;
+    }
+    .wn__sub a { padding: var(--space-8) 0; opacity: .7; }
+    .wn__preview { display: none; }
+  }
+</style>

@@ -1,0 +1,85 @@
+---
+// UI kit "Button / Primary" (Figma 350:13) and "Button / Outline" (350:20): props Label, Show icon; states Default · Hover · Focus · Pressed · Disabled
+interface Props {
+  label: string;
+  href?: string;          // link when given, <button> otherwise
+  variant?: 'primary' | 'outline';
+  showIcon?: boolean;     // the arrow; Outline has none
+  disabled?: boolean;
+  [attr: string]: unknown;   // data-*, aria-*, target… go straight to the element
+}
+const { label, href, variant = 'primary', showIcon = variant === 'primary', disabled = false, ...rest } = Astro.props;
+const Tag = href ? 'a' : 'button';
+---
+<Tag
+  {...rest}
+  class:list={['btn', { 'btn--outline': variant === 'outline' }]}
+  href={href && !disabled ? href : undefined}
+  type={href ? undefined : 'button'}
+  disabled={!href && disabled ? true : undefined}
+  aria-disabled={href && disabled ? 'true' : undefined}
+>
+  <span data-label>{label}</span>
+  {showIcon && (
+    <svg class="btn__icon" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <path d="M3 9.5H15M10.5 14L15 9.5L10.5 5" stroke="currentColor" stroke-width="1.125" stroke-linecap="round" />
+    </svg>
+  )}
+</Tag>
+
+<style>
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-12);
+    min-height: var(--space-48);
+    padding: 0 var(--space-24);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--color-text-espresso);
+    color: var(--color-base-white);
+    font: var(--weight-medium) var(--size-label-l) / var(--line-label-l) var(--font-text);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .3s, gap .3s, padding .3s, opacity .3s;
+  }
+  /* Hover: caramel, the arrow moves 4px right (gap 12 → 16, right padding −4) */
+  .btn:hover {
+    background: var(--color-accent-caramel);
+    gap: var(--space-16);
+    padding-right: var(--space-20);
+  }
+  .btn:focus-visible {
+    outline: 2px solid var(--color-accent-caramel);
+    outline-offset: var(--space-4);
+  }
+  .btn:active { background: var(--color-accent-caramel); opacity: .85; }
+  .btn:disabled,
+  .btn[aria-disabled='true'] { opacity: .4; pointer-events: none; }
+
+  @media (min-width: 1024px) {
+    .btn {
+      padding: var(--space-16) var(--space-28);
+    }
+    .btn:hover { padding-right: var(--space-24); }
+  }
+
+  /* Outline: hairline espresso ring, fills espresso on hover / press; 40 high on mobile, 44 on desktop */
+  .btn--outline,
+  .btn--outline:hover {
+    min-height: var(--space-40);
+    padding: 0 var(--space-16);
+    gap: var(--space-8);
+    border: 1px solid var(--color-text-espresso);
+    background: transparent;
+    color: var(--color-text-espresso);
+    font-size: var(--size-label-button);
+    line-height: var(--line-label-button);
+    transition: background-color .3s, color .3s, opacity .3s;
+  }
+  .btn--outline:hover, .btn--outline:active { background: var(--color-text-espresso); color: var(--color-base-white); opacity: 1; }
+  .btn--outline:focus-visible { outline-color: var(--color-text-espresso); }
+  @media (min-width: 1024px) {
+    .btn--outline, .btn--outline:hover { min-height: var(--book-control-height); padding: 0 var(--space-24); }
+  }
+</style>

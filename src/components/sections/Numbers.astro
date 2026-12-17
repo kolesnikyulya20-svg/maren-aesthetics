@@ -1,0 +1,134 @@
+---
+// Figma "Desktop / 07 Numbers" (309:1366). Mobile from sections/prototype-mobile.html.
+// Clinic numbers, the same for every treatment. Motion (prototype): the text fades up, the rules draw in
+// one after another and the numbers count up from zero.
+import numbers from '../../content/numbers.json';
+
+const format = (v: number, d: number) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+---
+<section class="nums" aria-label="Maren in numbers" data-nums>
+  <p class="nums__text" data-fade>{numbers.text}</p>
+  <div class="nums__cols">
+    {numbers.stats.map((s) => (
+      <div class="nums__col" data-col>
+        <b><span data-value={s.value} data-decimals={s.decimals}>{format(s.value, s.decimals)}</span>{s.suffix && <small>{s.suffix}</small>}</b>
+        <span class="nums__label">{s.label}</span>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  import { gsap, ScrollTrigger, reducedMotion, rise } from '../../scripts/gsap';
+
+  const sec = document.querySelector<HTMLElement>('[data-nums]')!;
+  rise(sec.querySelectorAll('.nums__text, .nums__col'));   // mobile: fade up as it scrolls in
+
+  if (matchMedia('(min-width: 1024px)').matches && !reducedMotion) {
+    const values = [...sec.querySelectorAll<HTMLElement>('[data-value]')];
+    values.forEach((el) => (el.textContent = '0'));
+
+    ScrollTrigger.create({ trigger: sec.querySelector('[data-fade]'), start: 'top 94%', once: true,
+      onEnter: () => gsap.to(sec.querySelectorAll('[data-fade]'), { opacity: 1, y: 0, duration: 0.79, ease: 'power3.out' }) });
+
+    ScrollTrigger.create({
+      trigger: sec, start: 'top 75%', once: true,   // prototype: 60% of the block in view
+      onEnter: () => {
+        sec.classList.add('is-in');   // rules draw in, 120 ms apart (CSS)
+        values.forEach((el, i) => {
+          const to = Number(el.dataset.value), d = Number(el.dataset.decimals);
+          const n = { v: 0 };
+          gsap.to(n, {
+            v: to, duration: 1.4, delay: i * 0.12, ease: 'power2.out',
+            onUpdate: () => (el.textContent = n.v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d })),
+          });
+        });
+      },
+    });
+  }
+</script>
+
+<style>
+  .nums {
+    color: var(--color-text-espresso);
+    background: var(--color-base-white);
+  }
+
+    .nums {
+      display: grid;
+      grid-template-columns: min(var(--numbers-text-width), 22.92vw) 1fr;   /* 1024–1439: the text column gives the numbers room */
+      gap: var(--space-64);
+      align-items: start;
+      padding: var(--space-96) var(--layout-page-margin) calc(var(--space-96) + var(--space-24));
+    }
+    .nums__text {
+      margin: var(--space-32) 0 0;
+      font: var(--weight-light) var(--size-body-l) / var(--line-body-l) var(--font-text);
+      color: var(--color-text-cocoa);
+    }
+
+    .nums__cols {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .nums__col {
+      position: relative;
+      padding: var(--space-28) var(--space-24) 0 0;
+    }
+    /* rule along the top of each column */
+    .nums__col::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 1px;
+      background: var(--color-base-stone);
+      transform-origin: left;
+      transition: transform 1.25s cubic-bezier(.16, 1, .3, 1);
+    }
+    .nums__col:nth-child(2)::before { transition-delay: 120ms; }
+    .nums__col:nth-child(3)::before { transition-delay: 240ms; }
+    .nums__col:nth-child(4)::before { transition-delay: 360ms; }
+
+    .nums__col b {
+      display: block;
+      font: var(--weight-light) var(--size-stat) / var(--size-stat) var(--font-text);
+      font-size: min(var(--size-stat), calc(var(--size-stat) - (1440px - 100vw) / 25));   /* 1024–1439: 12,400 fits its column */
+      letter-spacing: var(--tracking-stat);
+      font-variant-numeric: tabular-nums;
+    }
+    /* raised with top, not vertical-align, so the + and ★ do not push the caption down */
+    .nums__col small {
+      position: relative;
+      top: -.95em;
+      margin-left: var(--space-4);
+      font-size: var(--size-stat-suffix);
+      font-weight: var(--weight-regular);
+      line-height: 0;
+      letter-spacing: 0;
+      color: var(--color-accent-caramel);
+    }
+    .nums__label {
+      display: block;
+      max-width: var(--stat-caption-width);
+      margin-top: var(--space-16);
+      font: var(--weight-light) var(--size-body-m) / var(--line-body-m) var(--font-text);
+      color: var(--color-text-cocoa);
+    }
+
+  /* Mobile 375 (prototype): text on top, numbers in a 2 × 2 grid */
+  @media (max-width: 1023.98px) {
+    .nums { grid-template-columns: 1fr; gap: var(--space-32); padding: var(--space-8) var(--layout-page-margin) var(--space-24); }
+    .nums__text { margin: 0; }
+    .nums__cols { grid-template-columns: 1fr 1fr; row-gap: var(--space-32); }
+    .nums__col b { font-size: var(--size-stat); }
+  }
+
+  /* hidden until it comes in; only with JS on and motion allowed */
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    :global(.js) .nums__text { opacity: 0; transform: translateY(var(--space-32)); }
+    :global(.js) .nums__col::before { transform: scaleX(0); }
+    :global(.js) .nums.is-in .nums__col::before { transform: none; }
+  }
+</style>

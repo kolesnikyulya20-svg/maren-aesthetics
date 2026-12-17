@@ -1,0 +1,461 @@
+---
+// Figma "Desktop / 04 Treatments — heading and first card", "05 … card 01–09", "06 … list view" (309:271, 309:367, 309:1195).
+// Mobile (sections/prototype-mobile.html): the same pinned stack, text at the bottom of the card, list without concerns/time/photo.
+// Motion (prototype): the heading writes itself; the stage pins and each next treatment slides over the last one,
+// by turns from the right, from below and as curtains parting from the middle, while the photo lags behind its frame.
+// A card or a list row opens its treatment page (TreatmentPage.astro) through the 'show-treatment' event.
+import { Image } from 'astro:assets';
+import tr from '../../content/treatments.json';
+import { asset } from '../../lib/image';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const count = tr.items.length;
+---
+<section class="tr" id="treatments" aria-labelledby="tr-title" data-tr>
+  <div class="tr__head" data-head>
+    <div>
+      <p class="tr__eyebrow">{tr.eyebrow}</p>
+      <h2 class="tr__title" id="tr-title">
+        {tr.title.map((line) => (
+          <span class="tr__line">{line.split(' ').map((w, j) => <>{j > 0 && ' '}<span class="tr__word" data-word>{w}</span></>)}</span>
+        ))}
+      </h2>
+    </div>
+    <p class="tr__intro">{tr.intro}</p>
+  </div>
+
+  <div class="tr__wrap" style={`--count:${count}`} data-wrap>
+    <div class="tr__stage">
+      {tr.items.map((t, i) => (
+        <button class="tr__card" type="button" aria-label={`${t.name}: ${tr.view.toLowerCase()}`} data-card>
+          <Image class="tr__photo" style={`--focus:${t.focus}`} src={asset(t.image)} alt="" widths={[1400, 2400]} sizes="100vw" loading={i ? 'lazy' : 'eager'} />
+          <span class="tr__text">
+            <span class="tr__num">/{pad(i + 1)}</span>
+            <span class="tr__name">{t.name}</span>
+            <span class="tr__lead">{t.lead}</span>
+            <span class="tr__meta">
+              {t.time} · {t.price}
+              <span class="tr__go">
+                {tr.view}
+                <i><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6" /></svg></i>
+              </span>
+            </span>
+          </span>
+        </button>
+      ))}
+
+      <p class="tr__count" aria-hidden="true" data-count>01 / {pad(count)}</p>
+      <button class="tr__skip" type="button" data-skip>{tr.skip} <span aria-hidden="true">↓</span></button>
+      <div class="tr__view" role="group" aria-label={tr.viewLabel}>
+        <button type="button" aria-pressed="true" data-view="cards">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="1" y="1" width="12" height="12" rx="2.5" /></svg>{tr.cards}
+        </button>
+        <button type="button" aria-pressed="false" data-view="list">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 3h12M1 7h12M1 11h12" /></svg>{tr.list}
+        </button>
+      </div>
+
+      <div class="tr__list" role="region" aria-label={tr.listLabel} hidden data-list>
+        {tr.items.map((t, i) => (
+          <button class="tr__row" type="button" data-row={i}>
+            <span class="tr__row-num">{pad(i + 1)}.</span>
+            <b>{t.name}</b>
+            <span>{t.concerns}</span>
+            <span>{t.time}</span>
+            <span class="tr__row-price">{t.price}</span>
+            <Image src={asset(t.image)} alt="" widths={[168]} sizes="84px" />
+          </button>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { gsap, ScrollTrigger, reducedMotion, lenis, glide, rise, desktop } from '../../scripts/gsap';
+
+  const sec = document.querySelector<HTMLElement>('[data-tr]')!;
+  rise(sec.querySelectorAll('.tr__head > *, .tr__count, .tr__skip, .tr__view'));   // mobile: fade up as it scrolls in
+  const wrap = sec.querySelector<HTMLElement>('[data-wrap]')!;
+  const cards = [...sec.querySelectorAll<HTMLElement>('[data-card]')];
+  const countEl = sec.querySelector('[data-count]')!;
+  const list = sec.querySelector<HTMLElement>('[data-list]')!;
+  const N = cards.length;
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  if (matchMedia('(min-width: 1024px)').matches && !reducedMotion) writeHeading();
+  stackCards();
+  controls();
+
+  // ---- the heading writes itself word by word out of a blur once it is in view ----
+  function writeHeading() {
+    ScrollTrigger.create({
+      trigger: '[data-head]', start: 'top 60%', once: true,
+      onEnter: () => gsap.to(sec.querySelectorAll('[data-word]'),
+        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.8, ease: 'power3.out', stagger: 0.08, delay: 0.25 }),
+    });
+  }
+
+  // ---- the stage pins (CSS sticky); page scroll moves the cards: 0 → N−1 over (N−1) × 60% of the window ----
+  function stackCards() {
+    const ease = (t: number) => t * t * (3 - 2 * t), clamp01 = (t: number) => Math.max(0, Math.min(1, t));
+    const move = (f: number) => {
+      cards.forEach((card, k) => {
+        const off = k ? 1 - ease(clamp01((f - k + 1) * 1.25)) : 0;   // 1 = not here yet; lands in 80% of its step, then holds
+        const cov = k < N - 1 ? ease(clamp01((f - k) * 1.25)) : 0;    // how far the next one has covered it
+        const m = k % 3, side = m === 0, curtain = m === 2;          // by turns: from the right, from below, curtains from the middle
+        card.style.transform = (curtain ? '' : side ? `translateX(${off * (desktop ? 104 : 110)}%)` : `translateY(${off * 130}%)`) + ` scale(${1 - cov * 0.05})`;
+        card.style.clipPath = curtain && off ? `inset(0 ${off * 50}% round var(--radius-md))` : '';
+        const img = card.firstElementChild as HTMLElement;
+        img.style.transform = curtain ? `scale(${1 + off * 0.18})`
+          : `translate(${side ? -off * 30 : 0}%, ${side ? 0 : -off * 22}%) scale(${1 + off * 0.12})`;   // the photo lags behind its frame
+        img.style.filter = cov ? `brightness(${1 - cov * 0.35})` : '';
+      });
+      countEl.textContent = `${pad(Math.round(f) + 1)} / ${pad(N)}`;
+    };
+    const draw = glide(move);
+    ScrollTrigger.create({ trigger: wrap, start: 'top top', end: 'bottom bottom', onUpdate: (s) => draw(s.progress * (N - 1)), onRefresh: (s) => draw(s.progress * (N - 1), true) });
+    // touch scroll stops anywhere, leaving a card half way in: on phones it settles on the nearest whole card
+    if (!desktop) ScrollTrigger.addEventListener('scrollEnd', () => {
+      const step = (wrap.offsetHeight - innerHeight) / (N - 1), f = -wrap.getBoundingClientRect().top / step;
+      if (f > 0 && f < N - 1 && Math.abs(f - Math.round(f)) > 0.02) toCard(Math.round(f));
+    });
+    draw(0, true);
+
+    // Tab brings the focused card in
+    cards.forEach((card, k) => card.addEventListener('focus', () => { if (card.matches(':focus-visible')) toCard(k, true); }));
+  }
+
+  // a card opens its treatment page right where it is: no scrolling
+  const show = (k: number) => dispatchEvent(new CustomEvent('show-treatment', { detail: k }));
+  cards.forEach((card, k) => card.addEventListener('click', () => show(k)));
+
+  function toCard(k: number, instant = false) {
+    const step = (wrap.offsetHeight - innerHeight) / (N - 1);
+    const top = wrap.getBoundingClientRect().top + scrollY + k * step;
+    lenis ? lenis.scrollTo(top, { immediate: instant }) : scrollTo({ top, behavior: instant ? 'instant' : 'smooth' });
+  }
+
+  // ---- Skip, and the Cards / List switch ----
+  function controls() {
+    const views = sec.querySelectorAll<HTMLButtonElement>('[data-view]');
+    const setView = (asList: boolean) => {
+      list.hidden = !asList;
+      sec.classList.toggle('is-listing', asList);
+      views.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.view === 'list') === asList)));
+    };
+    views.forEach((b) => b.addEventListener('click', () => setView(b.dataset.view === 'list')));
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !list.hidden) setView(false); });
+    sec.querySelectorAll<HTMLElement>('[data-row]').forEach((row) => row.addEventListener('click', () => show(Number(row.dataset.row))));
+    sec.querySelector('[data-skip]')!.addEventListener('click', () => {
+      const after = wrap.getBoundingClientRect().bottom + scrollY - innerHeight + 1;   // first scroll past the stage
+      lenis ? lenis.scrollTo(after) : scrollTo({ top: after, behavior: 'smooth' });
+    });
+  }
+</script>
+
+<style>
+  .tr {
+    position: relative;
+    background: var(--color-base-white);
+    color: var(--color-text-espresso);
+  }
+
+    /* ---- heading ---- */
+    .tr__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: calc(var(--space-64) + var(--space-8)) var(--layout-page-margin) var(--space-48);
+    }
+    .tr__eyebrow {
+      margin: 0 0 var(--space-20);
+      font: var(--weight-medium) var(--size-overline) / var(--line-overline) var(--font-text);
+      letter-spacing: var(--tracking-overline-wide);
+      text-transform: uppercase;
+      color: var(--color-text-cocoa);
+    }
+    .tr__title {
+      margin: 0;
+      font: var(--weight-regular) var(--size-heading-h2) / var(--line-heading-h2) var(--font-display);
+      white-space: nowrap;
+    }
+    .tr__line { display: block; }
+    .tr__word { display: inline-block; }
+    .tr__intro {
+      margin: 0;
+      width: var(--treatments-text-width);
+      font: var(--weight-light) var(--size-body-m) / var(--line-body-l) var(--font-text);
+      color: var(--color-text-cocoa);
+    }
+
+    /* ---- pinned stage; a card is min(700, window − 200) tall and centred, the controls hang 32 below it ---- */
+    .tr__wrap {
+      --ph: min(var(--card-max-height), 100vh - 2 * (var(--space-96) + var(--space-4)));   /* 100 above, 100 below for the controls */
+      --pt: round((100vh - var(--ph)) / 2, 1px);   /* whole pixels, no half-pixel edges */
+      --cb: calc(var(--pt) + var(--ph) + var(--space-32));   /* top of the controls row, Figma: 32 under the card */
+      position: relative;
+      height: calc(100vh + (var(--count) - 1) * 60vh);
+    }
+    .tr__stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: clip;
+    }
+
+    .tr__card {
+      position: absolute;
+      left: var(--space-24);
+      right: var(--space-24);
+      top: var(--pt);
+      height: var(--ph);
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-md);
+      overflow: clip;
+      background: var(--color-text-espresso);
+      color: var(--color-base-white);
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+      will-change: transform;
+    }
+    .tr__card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--color-overlay-espresso-42);
+      transition: background .4s var(--ease-out);
+    }
+    .tr__card:focus-visible { outline: 2px solid var(--color-accent-caramel); outline-offset: calc(-1 * var(--space-8)); }
+    .tr__photo {
+      position: absolute;
+      left: 0;
+      top: -8%;
+      width: 100%;
+      height: 116%;
+      object-fit: cover;
+      will-change: transform;
+    }
+
+    .tr__text {
+      position: absolute;
+      z-index: 1;
+      left: var(--layout-page-margin);
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .tr__num {
+      margin-bottom: var(--space-12);
+      font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text);
+      letter-spacing: var(--tracking-number);
+    }
+    .tr__name {
+      font: var(--weight-regular) var(--size-headline) / var(--line-headline) var(--font-display);
+      white-space: nowrap;
+    }
+    .tr__lead {
+      margin-top: var(--space-20);
+      max-width: var(--card-text-width);
+      font: var(--weight-light) var(--size-body-l) / var(--line-body-l) var(--font-text);
+    }
+    .tr__meta {
+      margin-top: var(--space-28);
+      display: flex;
+      align-items: center;
+      gap: var(--space-24);
+      font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text);
+      letter-spacing: var(--tracking-body);
+    }
+    .tr__go {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-12);
+      height: var(--card-go-height);
+      padding: 0 var(--space-8) 0 var(--space-24);
+      border-radius: var(--radius-full);
+      background: var(--color-base-white);
+      color: var(--color-text-espresso);
+      font-weight: var(--weight-medium);
+    }
+    .tr__go i {
+      display: grid;
+      place-items: center;
+      width: var(--card-go-icon);
+      height: var(--card-go-icon);
+      border-radius: 50%;
+      background: var(--color-text-espresso);
+      transition: transform var(--duration-bar) var(--ease-out);
+    }
+    .tr__go svg { fill: none; stroke: var(--color-base-white); stroke-width: 1.6; stroke-linecap: round; }
+
+    /* ---- controls along the bottom of the stage ---- */
+    .tr__count {
+      position: absolute;
+      left: var(--layout-page-margin);
+      top: calc(var(--cb) + var(--space-12));
+      margin: 0;
+      font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text);
+      letter-spacing: var(--tracking-overline);
+      color: var(--color-text-cocoa);
+      font-variant-numeric: tabular-nums;
+    }
+    .tr.is-listing .tr__count { visibility: hidden; }
+    .tr__skip {
+      position: absolute;
+      left: calc(var(--layout-page-margin) + var(--space-64) + var(--space-24));
+      top: calc(var(--cb) + var(--space-4));
+      width: var(--treatments-skip-width);
+      height: var(--treatments-controls-height);
+      padding: 0 var(--space-20);
+      border: 1px solid var(--color-base-sand);
+      border-radius: var(--radius-full);
+      background: none;
+      color: var(--color-text-espresso);
+      font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text);
+      cursor: pointer;
+      transition: border-color .3s;
+    }
+    .tr__skip:hover { border-color: var(--color-text-espresso); }
+
+    .tr__view {
+      position: absolute;
+      left: calc(var(--layout-page-margin) + var(--space-64) + var(--space-24) + var(--treatments-skip-width) + var(--space-16));
+      top: var(--cb);
+      display: flex;
+      gap: var(--space-4);
+      padding: var(--space-4);
+      border-radius: var(--radius-full);
+      background: var(--color-base-linen);
+    }
+    .tr__view button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-8);
+      width: var(--treatments-cards-width);
+      height: var(--treatments-controls-height);
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-full);
+      background: none;
+      color: var(--color-text-cocoa);
+      font: var(--weight-medium) var(--size-body-m) / var(--line-body-m) var(--font-text);
+      cursor: pointer;
+      transition: background .3s, color .3s, box-shadow .3s;
+    }
+    .tr__view button + button { width: var(--treatments-list-width); }
+    .tr__view button:hover:not([aria-pressed='true']) { color: var(--color-text-espresso); }
+    .tr__view button[aria-pressed='true'] {
+      background: var(--color-text-espresso);
+      color: var(--color-base-white);
+      box-shadow: var(--shadow-toggle);
+    }
+    .tr__view svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
+    .tr__skip:focus-visible,
+    .tr__view button:focus-visible,
+    .tr__row:focus-visible { outline: 2px solid var(--color-accent-caramel); outline-offset: 2px; }
+
+    /* ---- list view: an index over the cards ---- */
+    .tr__list {
+      position: absolute;
+      z-index: 3;
+      left: var(--space-24);
+      right: var(--space-24);
+      top: calc(var(--pt) - 1px);
+      height: calc(var(--ph) + var(--space-4));
+      display: flex;
+      flex-direction: column;
+      justify-content: safe center;
+      padding: var(--space-28) var(--space-48);
+      overflow: auto;
+      overscroll-behavior: contain;
+      border-radius: var(--radius-md);
+      background: var(--color-base-linen);
+      animation: tr-list-in .6s cubic-bezier(.2, .7, .2, 1);
+    }
+    .tr__list[hidden] { display: none; }
+    @keyframes tr-list-in {
+      from { clip-path: inset(0 50% round var(--radius-md)); }
+      to { clip-path: inset(0 0 round var(--radius-md)); }
+    }
+    .tr__row {
+      display: grid;
+      grid-template-columns: var(--treatments-list-columns);
+      align-items: center;
+      width: 100%;
+      padding: var(--space-8) 0;
+      border: 0;
+      border-top: 1px solid var(--color-overlay-espresso-32);
+      background: none;
+      text-align: left;
+      font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text);
+      color: var(--color-text-cocoa);
+      cursor: pointer;
+    }
+    .tr__row:last-child { border-bottom: 1px solid var(--color-overlay-espresso-32); }
+    .tr__row b {
+      font: var(--weight-regular) var(--size-heading-h3) / var(--line-heading-h3) var(--font-display);
+      color: var(--color-text-espresso);
+      transition: transform .35s cubic-bezier(.2, .7, .2, 1);
+    }
+    .tr__row-num {
+      align-self: start;
+      padding-top: var(--space-12);
+      font-size: var(--size-body-s);
+      line-height: var(--line-overline);
+      letter-spacing: .04em;
+    }
+    .tr__row-price { color: var(--color-text-espresso); font-weight: var(--weight-medium); }
+    .tr__row img {
+      justify-self: end;
+      width: var(--thumb-width);
+      height: var(--thumb-height);
+      border-radius: var(--radius-xs);
+      object-fit: cover;
+      filter: saturate(.85);
+      transition: filter .4s;
+    }
+    .tr__row:hover b { transform: translateX(var(--space-8)); }
+    .tr__row:hover img { filter: none; }
+
+  /* Mobile 375 (prototype): heading stacks, the card text sits at the bottom, controls in one row under the card */
+  @media (max-width: 1023.98px) {
+    /* the narrow card shows the part of the photo with the face or the procedure (focus points from the mobile prototype) */
+    .tr__photo { object-position: var(--focus); }
+    .tr__head { flex-direction: column; align-items: flex-start; gap: var(--space-20); padding: var(--space-48) var(--layout-page-margin) 0; }
+    .tr__title { white-space: normal; }
+    .tr__line { display: inline; }
+    .tr__line::after { content: " "; }
+    .tr__intro { width: auto; }
+
+    .tr__card { left: var(--space-16); right: var(--space-16); }
+    .tr__text { left: var(--layout-page-margin); right: var(--layout-page-margin); top: auto; bottom: var(--space-28); transform: none; }
+    .tr__name { font: var(--weight-regular) var(--size-display) / var(--line-display) var(--font-display); white-space: normal; }
+    .tr__lead { margin-top: var(--space-16); }
+    .tr__meta { margin-top: var(--space-20); flex-direction: column; align-items: flex-start; gap: var(--space-16); }
+
+    .tr__count { left: var(--space-16); font-size: var(--size-body-s); white-space: nowrap; }
+    .tr__skip { left: calc(var(--space-64) + var(--space-12)); width: auto; padding: 0 var(--space-12); font-size: var(--size-body-s); white-space: nowrap; }
+    .tr__view { left: auto; right: var(--space-16); }
+    .tr__view button { width: calc(var(--space-64) + var(--space-8)); gap: var(--space-4); font-size: var(--size-body-s); }
+    .tr__view button + button { width: var(--space-64); }
+
+    .tr__list { left: var(--space-16); right: var(--space-16); padding: var(--space-16) var(--space-24); }
+    .tr__row { grid-template-columns: var(--space-32) 1fr auto; gap: 0 var(--space-8); padding: var(--space-12) 0; }
+    .tr__row > span:nth-of-type(2),
+    .tr__row > span:nth-of-type(3),
+    .tr__row img { display: none; }
+    .tr__row b { font: var(--weight-regular) var(--size-heading-h4) / var(--line-heading-h4) var(--font-display); }
+    .tr__row-price { font-size: var(--size-body-s); text-align: right; }
+  }
+
+  /* hidden before the heading writes itself; only with JS on and motion allowed */
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    :global(.js) .tr__word { opacity: 0; filter: blur(14px); transform: translateY(var(--space-32)); }
+  }
+</style>

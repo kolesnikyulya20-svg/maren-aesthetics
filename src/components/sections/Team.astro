@@ -1,0 +1,246 @@
+---
+// Figma "Desktop / 10 Team — heading over MAREN", "11 — four nurses", "12 — nurse card open (hover)".
+// Mobile (prototype-mobile): the same pinned scene; the four nurses rise into a 2 × 2 grid at the bottom, a tap opens the details.
+// Motion (prototype): MAREN comes down behind as the section scrolls in and keeps running; the stage pins,
+// the heading parts like curtains and the four cards rise in one after another. Hover or focus opens a card's details.
+import { Image } from 'astro:assets';
+import team from '../../content/team.json';
+import { asset } from '../../lib/image';
+---
+<section class="tm" id="team" aria-labelledby="tm-title" data-tm>
+  <div class="tm__pin" data-pin>
+    <div class="tm__stage">
+      <p class="tm__wordmark" aria-hidden="true" data-bg>
+        <span class="tm__run">{[0, 1, 2, 3].map(() => <span>{team.wordmark}</span>)}</span>
+      </p>
+      <p class="tm__eyebrow">{team.eyebrow}</p>
+      <h2 class="tm__title" id="tm-title">
+        <span data-left>{team.title[0]}</span><br /><span data-right>{team.title[1]}</span>
+      </h2>
+
+      <div class="tm__cards">
+        {team.nurses.map((n) => (
+          <article class="tm__card" tabindex="0" aria-label={`${n.name}, ${n.role}`} data-card>
+            <Image src={asset(n.image)} alt={n.alt} widths={[620]} sizes="310px" />
+            <div class="tm__tag" aria-hidden="true"><b>{n.name}</b><span>{n.role}</span></div>
+            <div class="tm__info">
+              <b>{n.name}</b><span>{n.role}</span>
+              <dl>
+                <div><dt>{team.labels.experience}</dt><dd>{n.experience}</dd></div>
+                <div><dt>{team.labels.often}</dt><dd>{n.often}</dd></div>
+              </dl>
+              <q>{n.quote}</q>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { gsap, reducedMotion, SCRUB } from '../../scripts/gsap';
+
+  const sec = document.querySelector<HTMLElement>('[data-tm]')!;
+  if (!reducedMotion) {
+    const q = gsap.utils.selector(sec);
+    const pin = sec.querySelector('[data-pin]');
+
+    // MAREN comes down into place while the section scrolls in
+    gsap.fromTo(q('[data-bg]'), { y: -320, opacity: 0.25 }, {
+      y: 0, opacity: 1, ease: 'power1.inOut',
+      scrollTrigger: { trigger: pin, start: 'top bottom', end: 'top top', scrub: SCRUB },
+    });
+
+    // pinned (sticky) stage: the heading halves slide out of the frame, the cards rise in one after another
+    // halves travel a full window width, so they leave the screen on wide windows too (a fixed 1300 left a sliver past 1440)
+    const tl = gsap.timeline({ defaults: { ease: 'power1.inOut' },
+      scrollTrigger: { trigger: pin, start: 'top top', end: 'bottom bottom', scrub: SCRUB, invalidateOnRefresh: true } });
+    tl.fromTo(q('[data-left]'), { x: 0 }, { x: () => -innerWidth, duration: 0.45 }, 0)
+      .fromTo(q('[data-right]'), { x: 0 }, { x: () => innerWidth, duration: 0.45 }, 0);
+    q('[data-card]').forEach((card, k) => {
+      tl.fromTo(card, { y: () => innerHeight * 1.1 }, { y: 0, duration: 0.35 }, 0.12 + k * 0.08);
+    });
+    tl.to({}, { duration: 1 - tl.duration() });   // the last stretch of the pin holds the four cards still
+  }
+</script>
+
+<style>
+  .tm {
+    position: relative;
+    background: var(--color-base-white);
+    color: var(--color-text-espresso);
+  }
+
+    .tm__pin { height: 260vh; }   /* one screen + 1.6 screens of scroll, as in the prototype */
+    .tm__stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: clip;
+    }
+
+    /* MAREN runs slowly behind everything */
+    .tm__wordmark {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      margin: calc(-1 * var(--line-wordmark) / 2) 0 0;
+      white-space: nowrap;
+      font: var(--weight-regular) var(--size-wordmark) / var(--line-wordmark) var(--font-display);
+      letter-spacing: var(--tracking-wordmark);
+      color: var(--color-base-linen);
+      pointer-events: none;
+    }
+    .tm__run {
+      display: inline-flex;
+      animation: tm-run 100s linear infinite;
+    }
+    .tm__run > span { padding-right: .35em; }
+    @keyframes tm-run { to { transform: translateX(-50%); } }
+
+    .tm__eyebrow {
+      position: absolute;
+      left: var(--layout-page-margin);
+      top: var(--team-eyebrow-top);
+      margin: 0;
+      font: var(--weight-medium) var(--size-overline) / var(--line-overline) var(--font-text);
+      letter-spacing: var(--tracking-overline-wide);
+      text-transform: uppercase;
+      color: var(--color-text-cocoa);
+    }
+    .tm__title {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      margin: 0;
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+      font: var(--weight-regular) var(--size-team-title) / var(--line-team-title) var(--font-display);
+    }
+    .tm__title span { display: inline-block; }
+
+    .tm__cards {
+      position: absolute;
+      left: var(--layout-page-margin);
+      right: var(--layout-page-margin);
+      top: 50%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-24);
+      transform: translateY(-50%);
+    }
+    .tm__card {
+      position: relative;
+      height: min(var(--team-card-max-height), 100vh - var(--team-card-room));
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--color-base-sand);
+      outline-offset: var(--space-4);
+    }
+    .tm__card img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 20%;
+      transition: transform .8s cubic-bezier(.2, .7, .2, 1);
+    }
+    .tm__card:focus-visible { outline: 2px solid var(--color-accent-caramel); }
+
+    /* name tag; on hover or focus it gives way to the details */
+    .tm__tag,
+    .tm__info {
+      position: absolute;
+      left: var(--space-12);
+      right: var(--space-12);
+      bottom: var(--space-12);
+      border-radius: var(--radius-md);
+      background: var(--color-base-white);
+    }
+    .tm__tag {
+      padding: var(--space-16) var(--space-20);
+      transition: opacity .4s var(--ease-out);
+    }
+    .tm__info {
+      padding: var(--space-24) var(--space-20) var(--space-20);
+      opacity: 0;
+      transform: translateY(var(--space-24));
+      transition: opacity .35s var(--ease-out), transform .5s cubic-bezier(.2, .7, .2, 1);
+    }
+    .tm__tag b,
+    .tm__info b {
+      display: block;
+      font: var(--weight-regular) var(--size-heading-h4) / var(--line-heading-h4) var(--font-display);
+    }
+    .tm__tag span,
+    .tm__info > span,
+    .tm__info dt {
+      display: block;
+      font: var(--weight-regular) var(--size-overline) / var(--line-overline) var(--font-text);
+      letter-spacing: var(--tracking-overline);
+      text-transform: uppercase;
+      color: var(--color-text-cocoa);
+    }
+    .tm__tag span,
+    .tm__info > span { margin-top: var(--space-4); }
+    .tm__info dl { margin: var(--space-20) 0 0; }
+    .tm__info dl div {
+      padding: var(--space-8) 0;
+      border-top: 1px solid var(--color-base-sand);
+    }
+    .tm__info dd {
+      margin: var(--space-4) 0 0;
+      font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text);
+    }
+    .tm__info q {
+      display: block;
+      margin-top: var(--space-12);
+      font: var(--weight-regular) var(--size-heading-h5) / var(--line-heading-h5) var(--font-display);
+    }
+
+    .tm__card:hover img,
+    .tm__card:focus-visible img { transform: scale(1.05); }
+    .tm__card:hover .tm__info,
+    .tm__card:focus-visible .tm__info { opacity: 1; transform: none; }
+    .tm__card:hover .tm__tag,
+    .tm__card:focus-visible .tm__tag { opacity: 0; }
+
+  /* Mobile 375 (prototype): heading on top with MAREN running behind it, the nurses in a 2 × 2 grid; a tap (focus) opens the details */
+  @media (max-width: 1023.98px) {
+    .tm__wordmark { margin-top: calc(-1 * var(--m-team-wordmark) / 2); font-size: var(--m-team-wordmark); line-height: var(--m-team-wordmark); }
+    .tm__eyebrow { left: var(--space-24); top: calc(var(--space-64) + var(--space-20)); }
+    .tm__title { font: var(--weight-regular) var(--size-heading-h2) / var(--line-heading-h2) var(--font-display); }
+    .tm__cards { left: var(--space-16); right: var(--space-16); top: auto; bottom: calc(var(--space-64) + var(--space-4)); grid-template-columns: 1fr 1fr; gap: var(--space-12); transform: none; }
+    .tm__card { height: calc((100vh - var(--m-team-card-room)) / 2); }
+    .tm__tag,
+    .tm__info { left: var(--space-8); right: var(--space-8); bottom: var(--space-8); border-radius: var(--radius-sm); }
+    .tm__tag { padding: var(--space-12) var(--space-16); }
+    /* everything on the open card fits a 306 tall card (812 screen); shorter screens scroll inside it */
+    .tm__info { top: var(--space-8); padding: var(--space-12) var(--space-12) var(--space-8); overflow-y: auto; overscroll-behavior: contain; }
+    .tm__tag b { font-size: var(--size-body-l); line-height: var(--size-body-l); }
+    .tm__info b { font-size: var(--size-body-l); line-height: var(--space-20); }
+    .tm__tag span,
+    .tm__info > span,
+    .tm__info dt { font-size: var(--size-overline); }
+    .tm__info dl { margin-top: var(--space-8); }
+    .tm__info dl div { padding: var(--space-4) 0; }
+    .tm__info dt { line-height: var(--line-body-s); }
+    .tm__info dd { font-size: var(--size-body-s); line-height: var(--line-body-s); }
+    .tm__info q { margin-top: var(--space-4); font-size: var(--size-body-m); line-height: var(--m-team-quote-line); }
+    .tm__card:focus .tm__info { opacity: 1; transform: none; }
+    .tm__card:focus .tm__tag { opacity: 0; }
+    .tm__card:focus img { transform: scale(1.05); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tm__run { animation: none; }
+    .tm__title { clip-path: inset(50%); }   /* without the curtains it would sit under the cards; kept for screen readers */
+  }
+  /* before the scroll script runs the cards wait below the stage, so the heading shows first */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .tm__card { transform: translateY(110vh); }
+  }
+</style>

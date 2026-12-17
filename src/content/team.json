@@ -1,0 +1,12 @@
+{
+  "eyebrow": "Our team",
+  "title": ["The nurses", "behind your face"],
+  "wordmark": "MAREN",
+  "labels": { "experience": "Experience", "often": "Most often" },
+  "nurses": [
+    { "name": "Dr. Evelyn Wong, MD", "role": "Medical director", "experience": "Board-certified dermatologist, 14 years", "often": "Morpheus8 · Sculptra · skin checks", "quote": "If you don’t need a treatment, I will tell you.", "image": "team/evelyn-wong.jpg", "alt": "Dr. Evelyn Wong, MD, Medical director, in a sunlit treatment room at Maren" },
+    { "name": "Sofia Reyes, RN", "role": "Nurse injector", "experience": "Registered nurse, 9 years", "often": "Botox · lip filler · cheek filler", "quote": "Half a syringe is often enough.", "image": "team/sofia-reyes.jpg", "alt": "Sofia Reyes, RN, Nurse injector, in a sunlit treatment room at Maren" },
+    { "name": "Hannah Brooks, RN", "role": "Skin & laser nurse", "experience": "Registered nurse, 6 years", "often": "Moxi laser · BBL · chemical peels", "quote": "Good skin is mostly patience.", "image": "team/hannah-brooks.jpg", "alt": "Hannah Brooks, RN, Skin and laser nurse, in a sunlit treatment room at Maren" },
+    { "name": "Amara Okafor, RN", "role": "Nurse injector", "experience": "Registered nurse, 11 years", "often": "Botox · Sculptra · HydraFacial", "quote": "Ask me twice. That is what I am here for.", "image": "team/amara-okafor.jpg", "alt": "Amara Okafor, RN, Nurse injector, in a sunlit treatment room at Maren" }
+  ]
+}

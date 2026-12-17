@@ -1,0 +1,434 @@
+{
+  "back": "Back to treatments",
+  "crumb": "Treatments",
+  "book": "Book",
+  "details": "Treatment details",
+  "pages": [
+    {
+      "title": [
+        "Botox,",
+        "the gentle way"
+      ],
+      "lead": "Softens the lines that come from frowning, squinting and laughing, while your face still moves like yours.",
+      "rows": [
+        [
+          "Treats",
+          "Forehead lines, frown lines, crow’s feet"
+        ],
+        [
+          "Time",
+          "15 minutes"
+        ],
+        [
+          "Downtime",
+          "None, back to your day"
+        ],
+        [
+          "Results",
+          "Visible in 5–7 days"
+        ],
+        [
+          "Lasts",
+          "3–4 months"
+        ],
+        [
+          "Price",
+          "from $12 / unit · consultation free"
+        ]
+      ],
+      "about": "Your visit starts with a free 20-minute consultation with a nurse. We watch how your face moves, agree on the smallest dose that softens what bothers you, and only then treat. Most clients are in and out in under half an hour.",
+      "cta": "Book a Botox consultation",
+      "photos": [
+        {
+          "src": "treatments/page/botox-1.jpg",
+          "alt": "Nurse giving a small Botox injection to a relaxed client in a sunlit treatment room",
+          "focus": "62% 50%"
+        }
+      ]
+    },
+    {
+      "title": [
+        "Morpheus8,",
+        "smoother texture"
+      ],
+      "lead": "Microneedling with radiofrequency that firms skin and softens scars and pores from within.",
+      "rows": [
+        [
+          "Treats",
+          "Acne scars, loose skin, large pores"
+        ],
+        [
+          "Time",
+          "60 minutes, with numbing cream"
+        ],
+        [
+          "Downtime",
+          "2–3 days of pink skin"
+        ],
+        [
+          "Results",
+          "Build over 3 months"
+        ],
+        [
+          "Sessions",
+          "3, four weeks apart"
+        ],
+        [
+          "Price",
+          "from $900 / session · consultation free"
+        ]
+      ],
+      "about": "We start with a free consultation and a close look at your skin under daylight. Numbing cream goes on for 40 minutes, so the treatment itself feels warm and prickly, not painful.",
+      "cta": "Book a Morpheus8 consultation",
+      "photos": [
+        {
+          "src": "treatments/page/morpheus8-2.jpg",
+          "alt": "Nurse gliding the Morpheus8 handpiece along a client’s jaw"
+        },
+        {
+          "src": "treatments/page/morpheus8-1.jpg",
+          "alt": "Client chatting with her nurse before a Morpheus8 session"
+        }
+      ]
+    },
+    {
+      "title": [
+        "Lip filler,",
+        "still your lips"
+      ],
+      "lead": "A little hyaluronic acid for shape and hydration, never a different mouth.",
+      "rows": [
+        [
+          "Treats",
+          "Thin lips, uneven shape, fine lip lines"
+        ],
+        [
+          "Time",
+          "30 minutes"
+        ],
+        [
+          "Downtime",
+          "Light swelling for 1–2 days"
+        ],
+        [
+          "Results",
+          "Right away, settled in 2 weeks"
+        ],
+        [
+          "Lasts",
+          "6–12 months"
+        ],
+        [
+          "Price",
+          "from $650 / 1 ml · consultation free"
+        ]
+      ],
+      "about": "We look at your lips in profile and in motion, then agree on the smallest amount that gives the shape you want. Most first visits use half a syringe.",
+      "cta": "Book a Lip filler consultation",
+      "photos": [
+        {
+          "src": "treatments/page/lip-filler-1.jpg",
+          "alt": "Client checking her lips in a hand mirror after filler"
+        },
+        {
+          "src": "treatments/page/lip-filler-2.jpg",
+          "alt": "Nurse placing a little filler in the upper lip"
+        },
+        {
+          "src": "treatments/page/lip-filler-3.jpg",
+          "alt": "Client laughing with friends at a rooftop dinner"
+        }
+      ]
+    },
+    {
+      "title": [
+        "HydraFacial,",
+        "a clean glow"
+      ],
+      "lead": "Cleanses, exfoliates and hydrates in one gentle pass. The lunch-break facial.",
+      "rows": [
+        [
+          "Treats",
+          "Dull skin, congestion, dryness"
+        ],
+        [
+          "Time",
+          "45 minutes"
+        ],
+        [
+          "Downtime",
+          "None, makeup the same day"
+        ],
+        [
+          "Results",
+          "Glow right away"
+        ],
+        [
+          "Best",
+          "Once a month"
+        ],
+        [
+          "Price",
+          "from $199 · consultation free"
+        ]
+      ],
+      "about": "An aesthetician reads your skin first and picks the serums for it. The treatment feels like a cool, gentle suction, and you leave with clean, plump skin.",
+      "cta": "Book a HydraFacial consultation",
+      "photos": [
+        {
+          "src": "treatments/page/hydrafacial-1.jpg",
+          "alt": "Aesthetician passing the HydraFacial tip over a client’s cheek"
+        },
+        {
+          "src": "treatments/page/hydrafacial-2.jpg",
+          "alt": "Gloved hand choosing serums from a tray"
+        },
+        {
+          "src": "treatments/page/hydrafacial-3.jpg",
+          "alt": "Client touching her fresh, glowing skin"
+        }
+      ]
+    },
+    {
+      "title": [
+        "Cheek filler,",
+        "lifted softly"
+      ],
+      "lead": "Restores the volume time takes away, so the face looks lifted, not filled.",
+      "rows": [
+        [
+          "Treats",
+          "Flat cheeks, tired look, soft jawline"
+        ],
+        [
+          "Time",
+          "45 minutes"
+        ],
+        [
+          "Downtime",
+          "Mild tenderness for a few days"
+        ],
+        [
+          "Results",
+          "Right away"
+        ],
+        [
+          "Lasts",
+          "12–18 months"
+        ],
+        [
+          "Price",
+          "from $750 / syringe · consultation free"
+        ]
+      ],
+      "about": "We place filler high on the cheekbone, where it lifts the lower face too. The nurse checks the result with you in a mirror, in daylight, before you go.",
+      "cta": "Book a Cheek filler consultation",
+      "photos": [
+        {
+          "src": "treatments/page/cheek-filler-2.jpg",
+          "alt": "Nurse checking the balance of both cheeks"
+        },
+        {
+          "src": "treatments/page/cheek-filler-1.jpg",
+          "alt": "Nurse placing filler high on the cheekbone"
+        },
+        {
+          "src": "treatments/page/cheek-filler-3.jpg",
+          "alt": "Client in a red sweater on a seaside pier"
+        }
+      ]
+    },
+    {
+      "title": [
+        "Moxi laser,",
+        "fresh skin"
+      ],
+      "lead": "A gentle fractional laser for sun spots, uneven tone and the first fine lines.",
+      "rows": [
+        [
+          "Treats",
+          "Sun spots, dull tone, early fine lines"
+        ],
+        [
+          "Time",
+          "30 minutes"
+        ],
+        [
+          "Downtime",
+          "2–3 days of a sandpaper feel"
+        ],
+        [
+          "Results",
+          "In about a week"
+        ],
+        [
+          "Sessions",
+          "3, a month apart"
+        ],
+        [
+          "Price",
+          "from $450 / session · consultation free"
+        ]
+      ],
+      "about": "Moxi is gentle enough for a first laser and safe on most skin tones. We numb the skin first, and you can go back to work the next day.",
+      "cta": "Book a Moxi laser consultation",
+      "photos": [
+        {
+          "src": "treatments/page/moxi-1.jpg",
+          "alt": "Nurse giving a Moxi laser treatment to a client in protective glasses"
+        },
+        {
+          "src": "treatments/page/moxi-2.jpg",
+          "alt": "The Moxi laser tip moving across a client’s cheek"
+        },
+        {
+          "src": "treatments/page/moxi-3.jpg",
+          "alt": "Client cycling along a palm-lined street"
+        }
+      ]
+    },
+    {
+      "title": [
+        "Sculptra,",
+        "your own collagen"
+      ],
+      "lead": "A biostimulator that helps your skin rebuild collagen, slowly and naturally.",
+      "rows": [
+        [
+          "Treats",
+          "Hollow temples, thinning skin, volume loss"
+        ],
+        [
+          "Time",
+          "45 minutes"
+        ],
+        [
+          "Downtime",
+          "Some swelling for 1–2 days"
+        ],
+        [
+          "Results",
+          "Gradual, over 3 months"
+        ],
+        [
+          "Lasts",
+          "Up to 2 years"
+        ],
+        [
+          "Price",
+          "from $850 / vial · consultation free"
+        ]
+      ],
+      "about": "Sculptra works slowly, so nobody sees a sudden change. After each visit you massage the area at home for five days; we show you how.",
+      "cta": "Book a Sculptra consultation",
+      "photos": [
+        {
+          "src": "treatments/page/sculptra-2.jpg",
+          "alt": "Nurse showing a client how to massage her cheeks after Sculptra"
+        },
+        {
+          "src": "treatments/page/sculptra-1.jpg",
+          "alt": "Nurse preparing a Sculptra vial on a tray"
+        }
+      ]
+    },
+    {
+      "title": [
+        "Chemical peel,",
+        "a new layer"
+      ],
+      "lead": "Lifts dull surface cells to reveal brighter, smoother skin underneath.",
+      "rows": [
+        [
+          "Treats",
+          "Dullness, mild acne marks, uneven tone"
+        ],
+        [
+          "Time",
+          "30 minutes"
+        ],
+        [
+          "Downtime",
+          "3–5 days of light peeling"
+        ],
+        [
+          "Results",
+          "In about a week"
+        ],
+        [
+          "Best",
+          "Every 4–6 weeks"
+        ],
+        [
+          "Price",
+          "from $175 · consultation free"
+        ]
+      ],
+      "about": "We choose the peel strength for your skin and season. It tingles for a few minutes, then you go home with a calm face and a simple aftercare kit.",
+      "cta": "Book a Chemical peel consultation",
+      "photos": [
+        {
+          "src": "treatments/page/peel-2.jpg",
+          "alt": "Nurse brushing a peel onto a client’s forehead"
+        },
+        {
+          "src": "treatments/page/peel-1.jpg",
+          "alt": "Peel solution and a brush on a marble tray"
+        },
+        {
+          "src": "treatments/page/peel-3.jpg",
+          "alt": "Client pouring coffee in a sunny kitchen"
+        }
+      ]
+    },
+    {
+      "title": [
+        "BBL photofacial,",
+        "even tone"
+      ],
+      "lead": "Broadband light fades redness and sun damage, so skin looks clear and even.",
+      "rows": [
+        [
+          "Treats",
+          "Redness, sun spots, broken capillaries"
+        ],
+        [
+          "Time",
+          "30 minutes"
+        ],
+        [
+          "Downtime",
+          "None, spots darken then flake"
+        ],
+        [
+          "Results",
+          "In 1–2 weeks"
+        ],
+        [
+          "Sessions",
+          "2–3, a month apart"
+        ],
+        [
+          "Price",
+          "from $400 / session · consultation free"
+        ]
+      ],
+      "about": "Each flash feels like a warm snap of a rubber band. Spots turn darker for a few days, then flake away and leave even, clear skin.",
+      "cta": "Book a BBL photofacial consultation",
+      "photos": [
+        {
+          "src": "treatments/page/bbl-1.jpg",
+          "alt": "Nurse giving a BBL treatment to a client in protective glasses"
+        },
+        {
+          "src": "treatments/page/bbl-2.jpg",
+          "alt": "Nurse showing a client her skin scan on a tablet"
+        },
+        {
+          "src": "treatments/page/bbl-3.jpg",
+          "alt": "Client in a sun hat by the sea"
+        }
+      ]
+    }
+  ]
+}

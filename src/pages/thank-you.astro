@@ -1,0 +1,343 @@
+---
+// Figma "Desktop / 40 Thank you — booked", "41 — waitlist", "42 — add to calendar (popover open)". Mobile first; desktop from 1024.
+// The booking form sends people here after "Confirm booking" / "Join waitlist". With no server (prototype),
+// the visit comes in sessionStorage ("maren-visit"); opened without one, the page goes back to the form.
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/sections/Footer.astro';
+import Menu from '../components/Menu.astro';
+import Button from '../components/ui/Button.astro';
+import book from '../content/book.json';
+import ty from '../content/thank-you.json';
+import { asset } from '../lib/image';
+
+const cal = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+const arrow = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>';
+const tips = (list: { title: string; text: string }[], key: string) => ({ list, key });
+---
+<Base title={ty.title} description={ty.description} loader={false} noindex>
+  <Header />
+  <main class="ty" data-ty hidden>
+    <section class="ty__hero">
+      <div class="ty__main">
+        <div class="ty__head">
+          <p class="ty__eyebrow" data-f="eyebrow">{ty.booked.eyebrow}</p>
+          <h1 data-f="title">{ty.booked.title}</h1>
+          <p class="ty__lead" data-f="text"></p>
+        </div>
+
+        <dl class="ty__card">
+          {['a', 'b', 'c'].map((k) => (
+            <div class="ty__row"><dt data-f={`${k}-label`}></dt><dd data-f={`${k}-value`}></dd></div>
+          ))}
+          <div class="ty__row"><dt>{ty.booked.rows.where}</dt><dd>{ty.address}</dd></div>
+        </dl>
+
+        <div class="ty__actions">
+          <div class="ty__cal" data-only="booked">
+            <Button label={ty.calendar.label} aria-haspopup="true" aria-expanded="false" aria-controls="ty-cal" data-cal-open />
+            <div class="ty__pop" id="ty-cal" role="menu" aria-label={ty.calendar.title} hidden data-cal>
+              <p class="ty__pop-title">{ty.calendar.title}</p>
+              {ty.calendar.options.map((o) => (
+                <button class="ty__opt" type="button" role="menuitem" data-cal-to={o.id}>
+                  <span class="ty__opt-icon" set:html={cal} />
+                  <span class="ty__opt-text"><b>{o.label}</b><small>{o.note}</small></span>
+                  <span class="ty__opt-arrow" set:html={arrow} />
+                </button>
+              ))}
+            </div>
+          </div>
+          <span data-only="booked"><Button variant="outline" label={ty.booked.directions.label} href={ty.booked.directions.href} target="_blank" rel="noopener" /></span>
+          <span data-only="wait"><Button label={ty.waitlist.cta.label} href={ty.waitlist.cta.href} /></span>
+        </div>
+      </div>
+
+      <div class="ty__photo">
+        {book.nurses.map((n) => (
+          <Image src={asset(n.photo)} alt={n.alt} widths={[576, 1152]} sizes="576px" style={`object-position:${n.photoPos}`} data-nurse={n.id} hidden />
+        ))}
+      </div>
+    </section>
+
+    <section class="ty__prep" aria-labelledby="ty-prep">
+      <h2 id="ty-prep" data-f="prep-title">{ty.prep.title}</h2>
+      {[tips(ty.prep.consult, 'consult'), tips(ty.prep.treat, 'treat'), tips(ty.prep.wait, 'wait')].map(({ list, key }) => (
+        <ol class="ty__tips" data-tips={key} hidden>
+          {list.map((t, i) => (
+            <li><span>{String(i + 1).padStart(2, '0')}</span><h3>{t.title}</h3><p>{t.text}</p></li>
+          ))}
+        </ol>
+      ))}
+    </section>
+
+    <section class="ty__here" aria-labelledby="ty-here">
+      <div class="ty__door">
+        <Image src={asset(ty.here.photo.src)} alt={ty.here.photo.alt} widths={[640, 1280]} sizes="640px" />
+        <div class="ty__sign" aria-hidden="true">
+          <svg width="76" height="76" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="5" /><path d="M14 68 C30 68 40 47 58 51 C75 55 85 74 106 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" /><circle cx="98" cy="22" r="11" fill="currentColor" /></svg>
+          <div><b>{book.sign.word}</b><small>{book.sign.small}</small></div>
+        </div>
+      </div>
+      <div class="ty__dir">
+        <h2 id="ty-here">{ty.here.title}</h2>
+        {ty.here.rows.map((r) => <div><span>{r.label}</span><p>{r.text}</p></div>)}
+      </div>
+    </section>
+
+    <section class="ty__change" aria-labelledby="ty-change">
+      <div>
+        <h2 id="ty-change" data-f="change-title">{ty.change.title}</h2>
+        <p data-f="change-text">{ty.change.text}</p>
+      </div>
+      <Button variant="outline" label={ty.change.back.label} href={ty.change.back.href} />
+    </section>
+  </main>
+  <Footer />
+  <Menu base="/" />
+</Base>
+
+<script>
+  import { open } from '../scripts/intro';
+  import { rise } from '../scripts/gsap';
+  import ty from '../content/thank-you.json';
+  import book from '../content/book.json';
+
+  type Visit = { wait: boolean; path: 'consult' | 'treat'; what: string; price: string; min: number; date: string | null; time: string | null; nurse: string; nurseFull: string; phone: string };
+  // ?demo shows a sample visit (for the phone preview, sections/site-mobile-preview.html) when nothing was booked in this tab
+  const raw = sessionStorage.getItem('maren-visit') ?? (new URLSearchParams(location.search).has('demo') ? JSON.stringify(ty.demo) : null);
+  if (!raw) location.replace(ty.noVisitHref);   // nothing booked in this tab: back to the form
+  else show(JSON.parse(raw));
+
+  function show(v: Visit) {
+    const page = document.querySelector<HTMLElement>('[data-ty]')!;
+    const $ = (k: string) => page.querySelector<HTMLElement>(`[data-f="${k}"]`)!;
+    const fill = (s: string, o: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
+    const SC = book.schedule;
+    const [y, m, d] = (v.date || '').split('-').map(Number);
+    const day = v.date ? new Date(y, m - 1, d) : null;
+    const nurse = v.nurse === 'any' ? ty.anyNurse : v.nurseFull;
+    const what = fill(ty.visitValue, { what: v.what, price: v.price });
+    const W = v.wait ? ty.waitlist : ty.booked;
+
+    $('eyebrow').textContent = W.eyebrow;
+    $('title').textContent = W.title;
+    $('text').textContent = fill(W.text, { phone: v.phone, nurse: v.nurseFull });
+    document.title = `${W.title} — Maren Aesthetics`;
+    const rows: [string, string][] = v.wait
+      ? [[ty.waitlist.rows.wait, fill(ty.waitlist.waitValue, { nurse: v.nurseFull })], [ty.waitlist.rows.visit, what], [ty.waitlist.rows.pay, ty.waitlist.payValue]]
+      : [[ty.booked.rows.when, `${SC.weekdays[day!.getDay()]}, ${day!.getDate()} ${SC.months[day!.getMonth()]} · ${v.time}`], [ty.booked.rows.nurse, nurse], [ty.booked.rows.visit, what]];
+    ['a', 'b', 'c'].forEach((k, i) => { $(`${k}-label`).textContent = rows[i][0]; $(`${k}-value`).textContent = rows[i][1]; });
+
+    page.querySelectorAll<HTMLElement>('[data-only]').forEach((el) => (el.hidden = el.dataset.only !== (v.wait ? 'wait' : 'booked')));
+    page.querySelector<HTMLElement>(`[data-nurse="${v.nurse}"]`)!.hidden = false;
+    page.querySelector<HTMLElement>(`[data-tips="${v.wait ? 'wait' : v.path}"]`)!.hidden = false;
+    $('prep-title').textContent = v.wait ? ty.prep.waitTitle : ty.prep.title;
+    $('change-title').textContent = v.wait ? ty.change.waitTitle : ty.change.title;
+    $('change-text').textContent = v.wait ? ty.change.waitText : ty.change.text;
+    page.hidden = false;
+    open();   // no preloader here: the header can come in now
+    // mobile: blocks fade up as they scroll in (hidden variants are display:none and never fire)
+    rise(page.querySelectorAll('.ty__main > *, .ty__prep h2, .ty__tips li, .ty__door, .ty__here h2, .ty__dir > div, .ty__change > *'));
+    if (day) calendar(v, day, nurse);
+  }
+
+  // ---------- "Add to calendar": a small menu above the button, no page dim ----------
+  function calendar(v: Visit, day: Date, nurse: string) {
+    const btn = document.querySelector<HTMLElement>('[data-cal-open]')!, pop = document.querySelector<HTMLElement>('[data-cal]')!;
+    const items = [...pop.querySelectorAll<HTMLElement>('[data-cal-to]')];
+    const C = ty.calendar;
+    // the visit is at 9:30 in Santa Monica, wherever the visitor's computer is: times carry the clinic's time zone
+    const TZ = C.timeZone;
+    const [h, mi] = v.time!.split(':').map(Number);
+    const at = (add: number) => { const t = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, mi + add); return t; };
+    const start = at(0), end = at(v.min);
+    const p2 = (n: number) => String(n).padStart(2, '0');
+    const local = (t: Date) => `${t.getFullYear()}${p2(t.getMonth() + 1)}${p2(t.getDate())}T${p2(t.getHours())}${p2(t.getMinutes())}00`;   // 20261214T093000, clinic time
+    const offset = new Intl.DateTimeFormat('en-US', { timeZone: TZ, timeZoneName: 'longOffset' }).formatToParts(start).find((x) => x.type === 'timeZoneName')!.value.replace('GMT', '') || '+00:00';
+    const iso = (t: Date) => `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}T${p2(t.getHours())}:${p2(t.getMinutes())}:00${offset}`;
+    const title = C.event.replace('{what}', v.what), details = C.details.replace('{nurse}', nurse);
+    const q = (o: Record<string, string>) => new URLSearchParams(o).toString();
+    const go: Record<string, () => void> = {
+      google: () => window.open(`https://calendar.google.com/calendar/render?${q({ action: 'TEMPLATE', text: title, dates: `${local(start)}/${local(end)}`, ctz: TZ, details, location: C.location })}`, '_blank', 'noopener'),
+      outlook: () => window.open(`https://outlook.live.com/calendar/0/deeplink/compose?${q({ subject: title, startdt: iso(start), enddt: iso(end), body: details, location: C.location })}`, '_blank', 'noopener'),
+      apple: () => {
+        const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
+        const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Maren Aesthetics//EN', 'BEGIN:VEVENT', `UID:${local(start)}-${v.nurse}@marenclinic.com`, `DTSTAMP:${stamp}`,
+          `DTSTART;TZID=${TZ}:${local(start)}`, `DTEND;TZID=${TZ}:${local(end)}`, `SUMMARY:${title}`, `DESCRIPTION:${details}`, `LOCATION:${C.location.replace(/,/g, '\\,')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+        const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), download: C.file });
+        a.click(); URL.revokeObjectURL(a.href);
+      },
+    };
+
+    const toggle = (on: boolean, focusBack = true) => {
+      pop.hidden = !on; btn.setAttribute('aria-expanded', String(on));
+      if (on) items[0].focus(); else if (focusBack) btn.focus();
+    };
+    btn.addEventListener('click', () => toggle(pop.hidden));
+    items.forEach((it, i) => {
+      it.addEventListener('click', () => {
+        go[it.dataset.calTo!]();
+        btn.querySelector('[data-label]')!.textContent = C.added;
+        toggle(false);
+      });
+      it.addEventListener('keydown', (e) => {   // arrows move through the three options
+        const k = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+        if (k) { e.preventDefault(); items[(i + k + items.length) % items.length].focus(); }
+      });
+    });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) toggle(false); });
+    addEventListener('click', (e) => { if (!pop.hidden && !(e.target as HTMLElement).closest('.ty__cal')) toggle(false, false); });
+  }
+</script>
+
+<style>
+  .ty { color: var(--color-text-espresso); background: var(--color-base-white); }
+  .ty h1, .ty h2, .ty h3 { margin: 0; font-weight: var(--weight-regular); font-family: var(--font-display); }
+  .ty p { margin: 0; }
+
+  /* first screen: what was booked, with the nurse on the right */
+  .ty__hero { display: grid; gap: var(--space-48); padding: calc(var(--header-offset) + var(--space-32)) var(--layout-page-margin) var(--space-64); }
+  .ty__main { display: flex; flex-direction: column; gap: var(--space-24); }
+  .ty__head { display: flex; flex-direction: column; gap: var(--space-16); }
+  .ty__eyebrow {
+    font: var(--weight-medium) var(--size-overline) / var(--line-overline) var(--font-text);
+    letter-spacing: var(--tracking-overline-wide);
+    text-transform: uppercase;
+    color: var(--color-text-cocoa);
+  }
+  .ty h1 { font-size: var(--size-headline); line-height: var(--line-headline); }
+  .ty__lead { max-width: var(--ty-lead-width); font: var(--weight-light) var(--size-body-l) / var(--line-body-l) var(--font-text); color: var(--color-text-cocoa); }
+
+  .ty__card { margin: 0; padding: var(--space-16) var(--space-24); border-radius: var(--radius-md); background: var(--color-base-linen); }
+  .ty__row {
+    display: grid;
+    grid-template-columns: var(--ty-term-width) 1fr;
+    padding: var(--space-12) 0;
+    box-shadow: inset 0 1px var(--color-base-stone);   /* hairline that takes no height: rows stay 44 as in Figma */
+    font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text);
+  }
+  .ty__row:first-child { box-shadow: none; }
+  .ty__row dt { color: var(--color-text-cocoa); }
+  .ty__row dd { margin: 0; }
+
+  .ty__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12); }
+  .ty__actions [hidden] { display: none; }
+  .ty__cal { position: relative; }
+
+  /* popover: opens upward, over the visit card */
+  .ty__pop {
+    position: absolute;
+    z-index: 5;
+    left: 0;
+    bottom: calc(100% + var(--space-8));
+    width: var(--ty-pop-width);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-8);
+    border: 1px solid var(--color-base-sand);
+    border-radius: var(--radius-md);
+    background: var(--color-base-white);
+    box-shadow: var(--shadow-raised);
+  }
+  .ty__pop[hidden] { display: none; }
+  .ty__pop-title {
+    padding: var(--space-8) var(--space-12) var(--space-4);
+    font: var(--weight-medium) var(--size-overline) / var(--line-overline) var(--font-text);
+    letter-spacing: var(--tracking-overline-wide);
+    text-transform: uppercase;
+    color: var(--color-text-cocoa);
+  }
+  .ty__opt {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    padding: var(--space-8) var(--space-12);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .2s;
+  }
+  .ty__opt:hover, .ty__opt:focus-visible { background: var(--color-base-linen); outline: none; }
+  .ty__opt-icon { display: grid; place-items: center; flex: none; width: var(--book-control-height); height: var(--book-control-height); border-radius: 50%; background: var(--color-base-linen); }
+  .ty__opt:hover .ty__opt-icon, .ty__opt:focus-visible .ty__opt-icon { background: var(--color-base-white); }
+  .ty__opt-text { flex: 1; }
+  .ty__opt-text b { display: block; font: var(--weight-medium) var(--size-body-m) / var(--line-body-m) var(--font-text); }
+  .ty__opt-text small { display: block; font: var(--weight-regular) var(--size-body-s) / var(--line-body-s) var(--font-text); color: var(--color-text-cocoa); }
+  .ty__opt-arrow { display: grid; transition: transform .2s; }
+  .ty__opt:hover .ty__opt-arrow { transform: translateX(var(--space-4)); }
+
+  .ty__photo { display: none; position: relative; overflow: hidden; border-radius: var(--radius-md); }   /* phones: no nurse photo, the visit details lead straight into "Before your visit" */
+  .ty__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .ty__photo img[hidden] { display: none; }
+
+  /* before your visit */
+  .ty__prep { display: flex; flex-direction: column; gap: var(--space-32); padding: var(--space-64) var(--layout-page-margin); background: var(--color-base-linen); }
+  .ty__prep h2, .ty__here h2 { font-size: var(--size-footer-title); line-height: var(--line-footer-title); letter-spacing: var(--tracking-footer-title); }
+  .ty__tips { display: grid; gap: var(--space-32); margin: 0; padding: 0; list-style: none; }
+  .ty__tips[hidden] { display: none; }
+  .ty__tips li { display: flex; flex-direction: column; gap: var(--space-16); padding-top: var(--space-24); border-top: 1px solid var(--color-base-stone); }
+  .ty__tips span { font: var(--weight-regular) var(--size-overline) / var(--line-overline) var(--font-text); letter-spacing: var(--tracking-overline); color: var(--color-accent-caramel); }
+  .ty__tips h3 { font-size: var(--size-heading-h4); line-height: var(--line-heading-h4); }
+  .ty__tips p { font: var(--weight-light) var(--size-body-l) / var(--line-body-l) var(--font-text); color: var(--color-text-cocoa); }
+
+  /* getting here */
+  .ty__here { display: grid; gap: var(--space-48); align-items: center; padding: var(--space-64) var(--layout-page-margin); }
+  .ty__door { position: relative; overflow: hidden; aspect-ratio: 8 / 5; border-radius: var(--radius-md); }
+  .ty__door img { width: 100%; height: 100%; object-fit: cover; }
+  .ty__sign {
+    position: absolute;
+    left: var(--ty-sign-x);
+    top: var(--ty-sign-top);
+    display: flex;
+    align-items: center;
+    gap: var(--space-24);
+    transform: translateX(-50%) scale(var(--ty-sign-scale));
+    transform-origin: top center;
+    color: var(--color-accent-caramel);
+    filter: var(--shadow-sign);
+  }
+  .ty__sign b {
+    display: block;
+    margin-right: calc(-1 * var(--tracking-sign-word));
+    font: var(--weight-regular) var(--size-sign-word) / var(--size-sign-word) var(--font-display);
+    letter-spacing: var(--tracking-sign-word);
+  }
+  .ty__sign small {
+    display: block;
+    margin-top: var(--space-12);
+    font: var(--weight-semibold) var(--size-overline) / var(--line-overline) var(--font-text);
+    letter-spacing: var(--tracking-sign-small);
+  }
+  .ty__dir { display: flex; flex-direction: column; gap: var(--space-24); }
+  .ty__dir div { display: flex; flex-direction: column; gap: var(--space-8); }
+  .ty__dir span { font: var(--weight-regular) var(--size-overline) / var(--line-overline) var(--font-text); letter-spacing: var(--tracking-overline); text-transform: uppercase; color: var(--color-text-cocoa); }
+  .ty__dir p { font: var(--weight-regular) var(--size-body-l) / var(--line-body-l) var(--font-text); }
+
+  /* need to change it? */
+  .ty__change {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-24) var(--space-64);
+    padding: var(--space-48) var(--layout-page-margin) var(--space-64);
+    border-top: 1px solid var(--color-base-stone);
+  }
+  .ty__change div { display: flex; flex-direction: column; gap: var(--space-12); }
+  .ty__change h2 { font-size: var(--size-heading-h3); line-height: var(--line-heading-h3); }
+  .ty__change p { max-width: var(--ty-lead-wide); font: var(--weight-light) var(--size-body-l) / var(--line-body-l) var(--font-text); color: var(--color-text-cocoa); }
+
+  @media (min-width: 1024px) {
+    .ty__hero { grid-template-columns: minmax(0, var(--ty-col-main)) minmax(0, var(--ty-col-photo));   /* below 1440 both columns give way */ gap: var(--space-64); align-items: start; }
+    .ty__card { padding: var(--space-16) var(--space-40); }
+    .ty__photo { display: block; height: var(--ty-photo-height); }
+    .ty__tips { grid-template-columns: repeat(3, 1fr); }
+    .ty__here { grid-template-columns: minmax(0, var(--ty-col-main)) 1fr; gap: var(--space-64); }
+    .ty__door { aspect-ratio: auto; height: var(--ty-door-height); }
+  }
+</style>

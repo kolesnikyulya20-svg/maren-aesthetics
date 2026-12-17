@@ -1,0 +1,51 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../content/site.json';
+import Header from '../components/Header.astro';
+import Hero from '../components/sections/Hero.astro';
+import About from '../components/sections/About.astro';
+import WhereNext from '../components/sections/WhereNext.astro';
+import Treatments from '../components/sections/Treatments.astro';
+import Numbers from '../components/sections/Numbers.astro';
+import Claire from '../components/sections/Claire.astro';
+import Team from '../components/sections/Team.astro';
+import Clinic from '../components/sections/Clinic.astro';
+import Reviews from '../components/sections/Reviews.astro';
+import Book from '../components/sections/Book.astro';
+import Footer from '../components/sections/Footer.astro';
+import Menu from '../components/Menu.astro';
+import TreatmentPage from '../components/TreatmentPage.astro';
+import Search from '../components/Search.astro';
+import SiteNav from '../components/SiteNav.astro';
+// sections from src/components/sections/ go inside <main>, in page order
+
+// structured data for search: the clinic as a local business (address, phone, hours)
+const b = site.business;
+const ld = {
+  '@context': 'https://schema.org', '@type': b.type, name: site.name, description: site.description,
+  ...(Astro.site && { url: Astro.site.href, image: new URL(site.ogImage.src, Astro.site).href }),
+  telephone: b.phone, email: b.email, priceRange: b.priceRange, foundingDate: b.founded, openingHours: b.hours,
+  address: { '@type': 'PostalAddress', streetAddress: b.street, addressLocality: b.city, addressRegion: b.region, postalCode: b.postcode, addressCountry: b.country },
+};
+---
+<Base title={site.title} description={site.description}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(ld)} />
+  <Header />
+  <main>
+    <Hero />
+    <About />
+    <WhereNext />
+    <Treatments />
+    <Numbers />
+    <Claire />
+    <Team />
+    <Clinic />
+    <Reviews />
+    <Book />
+  </main>
+  <Footer />
+  <Menu />
+  <TreatmentPage />
+  <Search />
+  <SiteNav />
+</Base>

@@ -1,0 +1,14 @@
+{
+  "title": ["Meet", "Claire"],
+  "role": ["Nurse & founder", "since 2018"],
+  "text": "A registered nurse since 2011, Claire opened Maren to do less, more carefully. She still meets every new client herself and plans each treatment face to face.",
+  "meta": "RN · Allergan-certified injector · 4,000+ treatments",
+  "cta": { "label": "Book with Claire", "href": "#book" },
+  "background": { "src": "claire/claire-room.jpg", "alt": "Claire Whitman, RN, in dark brown scrubs, standing in a sunlit treatment room at Maren" },
+  "photos": [
+    { "src": "claire/claire-client.jpg", "alt": "Claire explaining a treatment plan to a client holding a hand mirror" },
+    { "src": "claire/claire-table.jpg", "alt": "A client signing her treatment plan at a table with Claire" }
+  ],
+  "quote": "“I’d rather send you home looking rested than looking done.”",
+  "cite": "Claire Whitman, RN"
+}

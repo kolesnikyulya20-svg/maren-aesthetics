@@ -1,0 +1,36 @@
+{
+  "label": "Search treatments",
+  "placeholder": "Treatment or concern",
+  "close": "Close",
+  "filterLabel": "Filter by concern",
+  "popular": "Most booked this month",
+  "popularIndexes": [0, 3, 2],
+  "treatsPrefix": "Treats:",
+  "chips": [
+    { "label": "Lines & wrinkles", "q": "lines" },
+    { "label": "Scars & pores", "q": "scars pores" },
+    { "label": "Spots & redness", "q": "spots redness tone" },
+    { "label": "Volume", "q": "volume" },
+    { "label": "Lips", "q": "lips" },
+    { "label": "Glow", "q": "glow dull" }
+  ],
+  "treats": [
+    "Frown lines, crow’s feet, forehead lines",
+    "Acne scars, loose skin, large pores",
+    "Thin lips, uneven shape, fine lip lines",
+    "Dull skin, congestion, dryness, glow",
+    "Flat cheeks, tired look, soft jawline, volume",
+    "Sun spots, dull tone, early fine lines",
+    "Hollow temples, thinning skin, volume loss",
+    "Dullness, mild acne marks, uneven tone, glow",
+    "Redness, sun spots, broken capillaries"
+  ],
+  "empty": {
+    "before": "Nothing found for “",
+    "after": "”.",
+    "didYouMean": "Did you mean",
+    "try": "Try a concern instead",
+    "text": "Tell a nurse what bothers you, and she will suggest a treatment in a free 20-minute consultation.",
+    "cta": { "label": "Book a free consultation", "href": "#book" }
+  }
+}

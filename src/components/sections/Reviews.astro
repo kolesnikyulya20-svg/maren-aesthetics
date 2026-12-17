@@ -1,0 +1,291 @@
+---
+// Figma "Desktop / 17 Reviews — 1 of 4 … 4 of 4"; mobile from sections/prototype-mobile.html.
+// Motion (prototype): the headline fills word by word on scroll; the cards stack under the header,
+// each sinks back a little as the next slides over it. A card's button opens its treatment page.
+import { Image } from 'astro:assets';
+import Button from '../ui/Button.astro';
+import reviews from '../../content/reviews.json';
+import { asset } from '../../lib/image';
+
+const n = reviews.items.length;
+const pad = (k: number) => String(k).padStart(2, '0');
+---
+<section class="rw" id="reviews" aria-labelledby="rw-title" data-rw>
+  <div class="rw__head">
+    <div>
+      <p class="rw__eyebrow">{reviews.eyebrow}</p>
+      <h2 class="rw__title" id="rw-title">
+        {reviews.title.split(' ').map((w, i) => <>{i > 0 && ' '}<span data-fill>{w}</span></>)}
+      </h2>
+    </div>
+    <div class="rw__score">
+      <b>{reviews.score.value}<i aria-hidden="true">{reviews.score.star}</i></b>
+      <span>{reviews.score.label}</span>
+      <a href={reviews.score.link.href}>{reviews.score.link.label}</a>
+    </div>
+  </div>
+
+  <div class="rw__stack">
+    {reviews.items.map((r, k) => (
+      <article class={`rw__card rw__card--${r.theme}`} style={`--k:${k}`} aria-label={`Review ${k + 1} of ${n}`} data-card>
+        <div class="rw__main">
+          <p class="rw__n">{pad(k + 1)} / {pad(n)}</p>
+          <blockquote>{r.quote}</blockquote>
+        </div>
+        <div class="rw__side">
+          <span class="rw__stars" role="img" aria-label={reviews.starsLabel}>★★★★★</span>
+          <span class="rw__src">{r.source}</span>
+          <div class="rw__who">
+            <Image class="rw__avatar" src={asset(r.avatar)} alt="" widths={[128]} sizes="64px" />
+            <div><b>{r.name}</b><small>{r.with}</small></div>
+          </div>
+          <button class="rw__tag" type="button" data-treatment={r.treatment.index}>
+            {r.treatment.label}
+            <i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M4 12h16M14 6l6 6-6 6" /></svg></i>
+          </button>
+        </div>
+      </article>
+    ))}
+  </div>
+
+  <div class="rw__foot"><Button label={reviews.cta.label} href={reviews.cta.href} /></div>
+</section>
+
+<script>
+  import { gsap, ScrollTrigger, reducedMotion, SCRUB, rise } from '../../scripts/gsap';
+
+  const sec = document.querySelector<HTMLElement>('[data-rw]')!;
+  rise(sec.querySelectorAll('.rw__head > div, .rw__card, .rw__foot'));   // mobile: fade up as it scrolls in
+
+  // a review's button opens its treatment page
+  sec.querySelectorAll<HTMLElement>('[data-treatment]').forEach((b) =>
+    b.addEventListener('click', () => dispatchEvent(new CustomEvent('show-treatment', { detail: Number(b.dataset.treatment) }))));
+
+  if (matchMedia('(min-width: 1024px)').matches && !reducedMotion) {
+    const cards = [...sec.querySelectorAll<HTMLElement>('[data-card]')];
+    const words = sec.querySelectorAll('[data-fill]');
+
+    // the headline fills word by word, pale sand to espresso
+    gsap.fromTo(words, { color: getComputedStyle(document.documentElement).getPropertyValue('--color-base-sand').trim() }, {
+      color: getComputedStyle(words[0]).color, ease: 'none', stagger: 0.25,
+      scrollTrigger: { trigger: '#rw-title', start: 'top 90%', end: 'top 40%', scrub: SCRUB },
+    });
+
+    // each card shrinks and darkens a little for every card that already lies on top of it (prototype maths)
+    function stack() {
+      const r = cards.map((c) => c.getBoundingClientRect());
+      cards.forEach((c, i) => {
+        let d = 0;
+        for (let j = i + 1; j < cards.length; j++) d += Math.max(0, Math.min(1, (r[i].bottom - r[j].top) / (r[i].height - 14 * (j - i))));
+        d = Math.min(d, 3);
+        c.style.transform = d ? `scale(${1 - d * 0.04})` : '';
+        c.style.filter = d ? `brightness(${1 - d * 0.06})` : '';
+      });
+    }
+    ScrollTrigger.create({ trigger: sec, start: 'top bottom', end: 'bottom top', onUpdate: stack, onRefresh: stack });
+  }
+</script>
+
+<style>
+  .rw {
+    position: relative;
+    background: var(--color-base-white);
+    color: var(--color-text-espresso);
+  }
+
+    .rw { padding: var(--reviews-top) 0 var(--review-gap); }
+
+    .rw__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 var(--layout-page-margin);
+      margin-bottom: var(--space-64);
+    }
+    .rw__eyebrow {
+      margin: 0 0 var(--space-20);
+      font: var(--weight-medium) var(--size-overline) / var(--line-overline) var(--font-text);
+      letter-spacing: var(--tracking-overline-wide);
+      text-transform: uppercase;
+      color: var(--color-text-cocoa);
+    }
+    .rw__title {
+      margin: 0;
+      font: var(--weight-regular) var(--size-headline) / var(--line-headline) var(--font-display);
+    }
+    .rw__score {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: var(--space-8);
+      padding-bottom: var(--space-12);
+      text-align: right;
+    }
+    .rw__score b {
+      font: var(--weight-regular) var(--size-heading-h2) / var(--line-heading-h2) var(--font-display);
+    }
+    .rw__score i {
+      margin-left: var(--space-8);
+      position: relative;
+      top: -.7em;   /* raised with top, not vertical-align, so the line stays 64 tall */
+      font-size: .5em;
+      font-style: normal;
+      line-height: 0;
+      color: var(--color-accent-caramel);
+    }
+    .rw__score span {
+      font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text);
+      color: var(--color-text-cocoa);
+    }
+    .rw__score a {
+      margin-top: var(--space-12);
+      padding-bottom: var(--space-4);
+      border-bottom: 1px solid currentColor;
+      font: var(--weight-medium) var(--size-body-m) / var(--line-body-m) var(--font-text);
+      color: inherit;
+      text-decoration: none;
+    }
+    .rw__score a:focus-visible { outline: 2px solid var(--color-accent-caramel); outline-offset: var(--space-4); }
+
+    /* stacked cards: each sticks under the header, the next slides up over it */
+    .rw__stack { padding: 0 var(--layout-page-margin); }
+    .rw__card {
+      --bg: var(--color-base-linen);
+      --ink: var(--color-text-espresso);
+      --line: var(--color-base-stone);
+      position: sticky;
+      top: calc(var(--review-sticky-top) + var(--k) * var(--space-16));
+      height: var(--review-height);
+      display: grid;
+      grid-template-columns: 1fr var(--review-side-width);
+      gap: var(--space-64);
+      padding: var(--review-pad-top) var(--space-48) var(--space-40);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      color: var(--ink);
+      transform-origin: 50% 0;
+    }
+    .rw__card + .rw__card { margin-top: var(--review-gap); }   /* gap on top: a bottom margin would push the stack apart at its end */
+    .rw__card--sand { --bg: var(--color-base-sand); }
+    .rw__card--stone { --bg: var(--color-base-stone); --line: var(--color-base-taupe); }
+    .rw__card--espresso { --bg: var(--color-text-espresso); --ink: var(--color-base-white); --line: var(--color-text-cocoa); }
+
+    .rw__main { display: flex; flex-direction: column; }
+    .rw__n {
+      margin: 0;
+      font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text);
+      letter-spacing: var(--tracking-overline);
+      font-variant-numeric: tabular-nums;
+      opacity: .7;
+    }
+    .rw__card blockquote {
+      margin: var(--space-28) 0 0;
+      font: var(--weight-regular) var(--size-quote) / var(--line-quote) var(--font-display);
+    }
+
+    .rw__side {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding-left: var(--space-32);
+      border-left: 1px solid var(--line);
+    }
+    .rw__stars {
+      font: var(--weight-regular) var(--size-body-l) / var(--line-body-m) var(--font-text);
+      letter-spacing: var(--tracking-stars);
+      color: var(--color-accent-caramel);
+    }
+    .rw__card--espresso .rw__stars { color: var(--color-base-taupe); }
+    .rw__src {
+      margin-top: var(--space-8);
+      font: var(--weight-regular) var(--size-overline) / var(--line-overline) var(--font-text);
+      letter-spacing: var(--tracking-overline);
+      text-transform: uppercase;
+      opacity: .7;
+    }
+    .rw__who {
+      display: flex;
+      align-items: center;
+      gap: var(--space-16);
+      margin-top: var(--space-32);
+    }
+    .rw__avatar {
+      flex: none;
+      width: var(--size-avatar);
+      height: var(--size-avatar);
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--line);
+    }
+    .rw__who b {
+      display: block;
+      font: var(--weight-medium) var(--size-label-l) / var(--line-label-l) var(--font-text);
+    }
+    .rw__who small {
+      display: block;
+      margin-top: var(--space-4);
+      font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text);
+      opacity: .7;
+    }
+
+    /* the treatment button: a solid pill in the card's ink colour, arrow in a circle */
+    .rw__tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-16);
+      height: var(--card-go-height);
+      margin-top: auto;
+      padding: 0 var(--space-8) 0 var(--space-24);
+      border: 0;
+      border-radius: var(--radius-full);
+      background: var(--ink);
+      color: var(--bg);
+      font: var(--weight-medium) var(--size-label-l) / var(--line-label-l) var(--font-text);
+      cursor: pointer;
+      transition: background-color .35s;
+    }
+    .rw__tag i {
+      display: grid;
+      place-items: center;
+      width: var(--card-go-icon);
+      height: var(--card-go-icon);
+      border-radius: 50%;
+      background: var(--bg);
+      transition: transform var(--duration-bar) var(--ease-out);
+    }
+    .rw__tag path { stroke: var(--ink); }
+    .rw__tag:hover,
+    .rw__tag:focus-visible { background: var(--color-accent-caramel); }
+    .rw__tag:hover i,
+    .rw__tag:focus-visible i { transform: translateX(var(--space-4)); }
+    .rw__tag:focus-visible { outline: 2px solid var(--color-accent-caramel); outline-offset: var(--space-4); }
+
+    .rw__foot {
+      display: flex;
+      justify-content: center;
+      margin-top: var(--space-96);
+    }
+
+  /* Mobile 375 (prototype): heading over the score, cards still stack but in one column with the details under a rule */
+  @media (max-width: 1023.98px) {
+    .rw { padding: var(--space-64) 0; }
+    .rw__head { flex-direction: column; align-items: flex-start; gap: var(--space-24); padding: 0 var(--layout-page-margin); margin-bottom: var(--space-40); }
+    .rw__title { font: var(--weight-regular) var(--size-display) / var(--line-display) var(--font-display); }
+    .rw__score { align-items: flex-start; text-align: left; padding: 0; }
+    .rw__stack { padding: 0 var(--space-16); }
+    .rw__card {
+      top: calc(var(--space-64) + var(--space-16) + var(--k) * var(--space-12));
+      height: auto;
+      grid-template-columns: 1fr;
+      gap: var(--space-28);
+      padding: var(--space-28) var(--layout-page-margin);
+    }
+    .rw__card + .rw__card { margin-top: var(--space-96); }
+    .rw__card blockquote { margin-top: var(--space-20); }
+    .rw__side { padding: var(--space-20) 0 0; border-left: 0; border-top: 1px solid var(--line); }
+    .rw__who { margin-top: var(--space-20); }
+    .rw__avatar { width: var(--space-48); height: var(--space-48); }
+    .rw__tag { margin-top: var(--space-24); height: var(--space-48); font-size: var(--size-body-m); }
+    .rw__foot { margin-top: var(--space-40); }
+  }
+</style>

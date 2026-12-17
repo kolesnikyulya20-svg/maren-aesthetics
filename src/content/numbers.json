@@ -1,0 +1,9 @@
+{
+  "text": "Every treatment is done by a registered nurse who has seen your face before, not by whoever is free that day.",
+  "stats": [
+    { "value": 12400, "decimals": 0, "suffix": "+", "label": "treatments since 2018" },
+    { "value": 4, "decimals": 0, "suffix": "", "label": "registered nurses, no rotating staff" },
+    { "value": 92, "decimals": 0, "suffix": "%", "label": "of clients rebook within six months" },
+    { "value": 4.9, "decimals": 1, "suffix": "★", "label": "average rating from 312 Google reviews" }
+  ]
+}

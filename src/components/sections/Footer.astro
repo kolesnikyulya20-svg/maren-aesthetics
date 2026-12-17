@@ -1,0 +1,119 @@
+---
+// Figma "Desktop / 34 Footer" (311:1457); mobile from sections/prototype-mobile.html.
+// One warm screen: three columns of contacts, a big MAREN running sideways at a steady 53 px/s, the copyright.
+import footer from '../../content/footer.json';
+const words = Array.from({ length: 6 }, () => footer.wordmark);   // 6 copies: the line wraps after 3
+---
+<footer class="ft" aria-label={footer.label} data-ft>
+  <div class="ft__grid">
+    <div>
+      <h3>{footer.visit.title}</h3>
+      <div class="ft__stack">
+        <p>{footer.visit.address[0]}<br />{footer.visit.address[1]}</p>
+        <a href={footer.visit.link.href} target="_blank" rel="noopener">{footer.visit.link.label}</a>
+      </div>
+    </div>
+    <div>
+      <h3>{footer.contact.title}</h3>
+      <div class="ft__stack">
+        {footer.contact.links.map((l) => (
+          <a href={l.href} {...(l.external ? { target: '_blank', rel: 'noopener' } : {})}>{l.label}</a>
+        ))}
+      </div>
+    </div>
+    <div>
+      <h3>{footer.hours.title}</h3>
+      <dl>
+        {footer.hours.rows.map((r) => (
+          <>
+            <dt>{r.days}</dt>
+            <dd class:list={{ 'is-closed': r.closed }}>{r.time}</dd>
+          </>
+        ))}
+      </dl>
+    </div>
+  </div>
+  <p class="ft__run" aria-hidden="true" data-run>{words.map((w) => <span>{w}</span>)}</p>
+  <div class="ft__copy">
+    <p>{footer.copyright}</p>
+    <a href={footer.privacy.href}>{footer.privacy.label}</a>
+  </div>
+</footer>
+
+<script>
+  // one steady pace whatever the word's width: duration = half the line / speed
+  const run = document.querySelector<HTMLElement>('[data-ft] [data-run]')!;
+  const pace = () => {
+    const speed = parseFloat(getComputedStyle(run).getPropertyValue('--footer-run-speed'));
+    run.style.animationDuration = `${run.scrollWidth / 2 / speed}s`;
+  };
+  document.fonts.ready.then(pace);
+  addEventListener('resize', pace);
+</script>
+
+<style>
+  .ft {
+    position: relative;
+    overflow: hidden;
+    padding: var(--space-64) var(--layout-page-margin) var(--space-32);
+    background: var(--color-base-linen);
+    color: var(--color-text-espresso);
+    font: var(--weight-light) var(--size-body-l) / var(--line-body-l) var(--font-text);
+  }
+  .ft__grid { display: grid; gap: var(--space-48); }
+  .ft h3 {
+    margin: 0 0 var(--space-28);
+    font: var(--weight-regular) var(--size-footer-title) / var(--line-footer-title) var(--font-display);
+    letter-spacing: var(--tracking-footer-title);
+  }
+  .ft p { margin: 0; }
+  .ft a {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px solid var(--color-overlay-espresso-30);
+    transition: border-color .3s;
+  }
+  .ft a:hover { border-color: var(--color-text-espresso); }
+  .ft a:focus-visible { outline: 2px solid var(--color-text-espresso); outline-offset: var(--space-4); border-radius: 2px; }
+  .ft__stack { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-8); }
+  .ft dl { display: grid; grid-template-columns: auto 1fr; gap: var(--space-8) var(--space-28); margin: 0; }
+  .ft dd { margin: 0; }
+  .ft .is-closed { color: var(--color-text-cocoa); }
+
+  .ft__run {
+    width: max-content;
+    margin: var(--space-48) 0 0;
+    white-space: nowrap;
+    font: var(--weight-regular) var(--size-footer-word) / var(--line-footer-word) var(--font-display);
+    letter-spacing: var(--tracking-wordmark);
+    animation: ft-run 60s linear infinite;
+  }
+  .ft__run span { display: inline-block; padding-right: .35em; }
+  @keyframes ft-run { to { transform: translateX(-50%); } }
+
+  .ft__copy { display: flex; flex-wrap: wrap; gap: var(--space-8) var(--space-24); margin-top: var(--space-24) !important; font-size: var(--size-body-m); line-height: var(--line-body-l); }
+
+  @media (min-width: 1024px) {
+    .ft { height: 100vh; min-height: var(--footer-min-height); padding: 0; }
+    .ft__grid {
+      position: absolute;
+      left: var(--layout-page-margin);
+      right: var(--layout-page-margin);
+      top: var(--footer-top);
+      grid-template-columns: repeat(3, 1fr);
+      max-width: var(--footer-grid-width);
+    }
+    .ft__run { position: absolute; left: 0; bottom: var(--footer-word-bottom); margin: 0; }
+    .ft__copy { position: absolute; left: var(--layout-page-margin); right: var(--footer-copy-right); bottom: var(--space-32); margin: 0 !important; }
+  }
+
+  @media (max-width: 1023.98px) {
+    .ft__grid { gap: var(--space-28); }
+    .ft h3 { margin-bottom: var(--space-12); }
+    .ft__copy { font-size: var(--size-body-s); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ft__run { animation: none; }
+  }
+</style>

@@ -1,0 +1,81 @@
+---
+// Figma "Desktop / 03 Where to next" (309:196). Mobile from sections/prototype-mobile.html.
+// In-page copy of the menu, so people who miss the header button still find their way.
+// Motion (prototype): the dark block widens to the edges as it scrolls in, rows rise from behind a clip,
+// hovering a row wipes a caramel band across it and uncovers two page previews.
+import menu from '../../content/menu.json';
+import MenuList from '../ui/MenuList.astro';
+---
+<nav class="wn" aria-label={menu.label} data-wn>
+  <p class="wn__eyebrow" data-eyebrow>{menu.eyebrow}</p>
+
+  <MenuList />
+</nav>
+
+<script>
+  import { gsap, ScrollTrigger, reducedMotion, SCRUB, rise } from '../../scripts/gsap';
+
+  const wn = document.querySelector<HTMLElement>('[data-wn]')!;
+  rise(wn.querySelectorAll('[data-eyebrow], .wn__item'));   // mobile: fade up as it scrolls in
+
+  if (matchMedia('(min-width: 1024px)').matches && !reducedMotion) {
+    // the dark block grows out to the window edges as it comes up
+    gsap.fromTo(wn, { '--wn-inset': 1 }, {
+      '--wn-inset': 0, ease: 'power1.inOut',
+      scrollTrigger: { trigger: wn, start: 'top 80%', end: 'top top', scrub: SCRUB },
+    });
+    // eyebrow fades up, then the rows rise from behind their clips one after another
+    ScrollTrigger.create({ trigger: wn.querySelector('[data-eyebrow]'), start: 'top 95%', once: true,
+      onEnter: () => gsap.to(wn.querySelectorAll('[data-eyebrow]'), { opacity: 1, y: 0, duration: 0.79, ease: 'power3.out' }) });
+    ScrollTrigger.create({ trigger: wn, start: 'top 65%', once: true,
+      onEnter: () => gsap.fromTo(wn.querySelectorAll('[data-row]'), { yPercent: 110, y: 0 }, { yPercent: 0, duration: 1.25, ease: 'expo.out', delay: 0.38, stagger: 0.09 }) });
+  }
+</script>
+
+<style>
+  .wn {
+    position: relative;
+    background: var(--color-text-espresso);
+    color: var(--color-base-white);
+  }
+  .wn a { color: inherit; text-decoration: none; }
+
+  @media (min-width: 1024px) {
+    .wn {
+      --wn-inset: 0;   /* 1 → 0 while it scrolls in */
+      height: var(--menu-height);
+      clip-path: inset(0 calc(var(--wn-inset) * var(--menu-inset)) round var(--radius-md) var(--radius-md) 0 0);
+    }
+
+    .wn__eyebrow {
+      position: absolute;
+      left: var(--layout-page-margin);
+      top: calc(var(--space-48) + var(--space-8));
+      margin: 0;
+      font: var(--weight-regular) var(--size-overline) / var(--line-overline) var(--font-text);
+      letter-spacing: var(--tracking-overline);
+      text-transform: uppercase;
+    }
+
+  }
+
+  /* Mobile 375 (prototype): the list in the flow, eyebrow in the top-left corner */
+  @media (max-width: 1023.98px) {
+    .wn { padding: calc(var(--space-96) - var(--space-8)) 0 calc(var(--space-48) + var(--space-8)); }   /* 88 / 56 */
+    .wn__eyebrow {
+      position: absolute;
+      left: var(--layout-page-margin);
+      top: var(--space-40);
+      margin: 0;
+      font: var(--weight-regular) var(--size-overline) / var(--line-overline) var(--font-text);
+      letter-spacing: var(--tracking-overline);
+      text-transform: uppercase;
+    }
+  }
+
+  /* hidden before they come in; only with JS on and motion allowed */
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    :global(.js) .wn__eyebrow { opacity: 0; transform: translateY(var(--space-32)); }
+    :global(.js) .wn :global([data-row]) { transform: translateY(110%); }
+  }
+</style>

@@ -1,0 +1,156 @@
+{
+  "title": "You’re booked — Maren Aesthetics",
+  "description": "Your visit at Maren Aesthetics, Santa Monica: date, nurse, how to prepare and how to find us.",
+  "noVisitHref": "/#book",
+  "booked": {
+    "eyebrow": "Booking confirmed",
+    "title": "You’re booked",
+    "text": "We’ve texted the details to {phone}. A reminder comes the day before. See you soon.",
+    "rows": {
+      "when": "When",
+      "nurse": "Nurse",
+      "visit": "Visit",
+      "where": "Where"
+    },
+    "directions": {
+      "label": "Get directions ↗",
+      "href": "https://maps.google.com/?q=1214+Montana+Avenue+Santa+Monica"
+    }
+  },
+  "waitlist": {
+    "eyebrow": "Waitlist joined",
+    "title": "You’re on the waitlist",
+    "text": "We’ll text {phone} as soon as {nurse} has a free slot. Usually within a week.",
+    "rows": {
+      "wait": "Waitlist",
+      "visit": "Treatment",
+      "pay": "To pay",
+      "where": "Where"
+    },
+    "waitValue": "First free slot with {nurse}",
+    "payValue": "Nothing until your visit is booked",
+    "cta": {
+      "label": "Book a free consultation",
+      "href": "/#book"
+    }
+  },
+  "address": "1214 Montana Avenue, Santa Monica",
+  "anyNurse": "The first free nurse",
+  "visitValue": "{what} · {price}",
+  "calendar": {
+    "label": "Add to calendar",
+    "added": "Added to calendar ✓",
+    "title": "Add to your calendar",
+    "event": "Maren Aesthetics · {what}",
+    "details": "With {nurse}. To move or cancel, call (310) 555-0148 up to 24 hours before.",
+    "location": "Maren Aesthetics, 1214 Montana Avenue, Santa Monica, CA 90403",
+    "file": "maren-visit.ics",
+    "timeZone": "America/Los_Angeles",
+    "options": [
+      {
+        "id": "google",
+        "label": "Google Calendar",
+        "note": "Opens in your browser"
+      },
+      {
+        "id": "apple",
+        "label": "Apple Calendar",
+        "note": "Downloads an .ics file"
+      },
+      {
+        "id": "outlook",
+        "label": "Outlook",
+        "note": "Opens Outlook on the web"
+      }
+    ]
+  },
+  "prep": {
+    "title": "Before your visit",
+    "waitTitle": "While you wait",
+    "consult": [
+      {
+        "title": "Nothing to prepare",
+        "text": "A consultation is just a talk. Come as you are, with your questions and photos you like."
+      },
+      {
+        "title": "Arrive 10 minutes early",
+        "text": "You will fill in a short health form with a cup of tea in the lounge."
+      },
+      {
+        "title": "Bring your medication list",
+        "text": "Some medicines and supplements matter for treatments, so your nurse will ask."
+      }
+    ],
+    "treat": [
+      {
+        "title": "Come without makeup",
+        "text": "Clean skin lets your nurse see what she is working with and keeps the treated area clean."
+      },
+      {
+        "title": "No alcohol for 24 hours",
+        "text": "Alcohol thins the blood, so skipping it the day before means less bruising."
+      },
+      {
+        "title": "Arrive 10 minutes early",
+        "text": "You will fill in a short health form with a cup of tea in the lounge."
+      }
+    ],
+    "wait": [
+      {
+        "title": "Keep your phone close",
+        "text": "A free slot goes to the first person who replies to our text, so answer when you can."
+      },
+      {
+        "title": "Nothing to pay now",
+        "text": "You pay only for a visit that is booked and done. Leaving the list costs nothing."
+      },
+      {
+        "title": "Want to talk sooner?",
+        "text": "Any of our nurses can see you for a free 30-minute consultation, usually this week."
+      }
+    ]
+  },
+  "here": {
+    "title": "Getting here",
+    "photo": {
+      "src": "menu/clinic-front-v6.jpg",
+      "alt": "The Maren entrance on Montana Avenue: oak door, an olive tree in a terracotta pot and the brass MAREN sign"
+    },
+    "rows": [
+      {
+        "label": "Address",
+        "text": "1214 Montana Avenue, Santa Monica, CA 90403"
+      },
+      {
+        "label": "Parking",
+        "text": "Free 2-hour street parking on Montana Avenue, or the public lot on 12th Street."
+      },
+      {
+        "label": "Entrance",
+        "text": "The oak door with an olive tree beside it, under the brass MAREN sign."
+      }
+    ]
+  },
+  "change": {
+    "title": "Need to change it?",
+    "text": "Move or cancel for free up to 24 hours before your visit. Call (310) 555-0148 or write to hello@marenclinic.com.",
+    "waitTitle": "Changed your mind?",
+    "waitText": "Leave the waitlist any time: reply STOP to our text or call (310) 555-0148.",
+    "back": {
+      "label": "Back to the site",
+      "href": "/"
+    }
+  },
+  "demo": {
+    "wait": false,
+    "path": "consult",
+    "what": "First consultation",
+    "price": "Free",
+    "min": 30,
+    "date": "2026-12-14",
+    "time": "9:30",
+    "nurse": "sofia",
+    "nurseFull": "Sofia Reyes, RN",
+    "phone": "(310) 555-0199"
+  }
+}

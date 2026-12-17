@@ -1,0 +1,157 @@
+---
+// Preloader from the prototype: the counter follows real loading, then the logo draws itself and the cream panel lifts.
+import loader from '../content/loader.json';
+---
+<div class="loader" aria-hidden="true" data-loader>
+  <div class="loader__logo">
+    <svg viewBox="0 0 120 120">
+      <circle data-line cx="60" cy="60" r="54" transform="rotate(-90 60 60)" />
+      <path data-line d="M14 68 C30 68 40 47 58 51 C75 55 85 74 106 64" />
+      <circle class="loader__dot" data-dot cx="98" cy="22" r="9" />
+    </svg>
+    <span class="loader__words">
+      <em data-word>{loader.wordmark}</em>
+      <small data-tagline>{loader.tagline}</small>
+    </span>
+  </div>
+  <b class="loader__count" data-count>0</b>
+  <span class="loader__caption" data-caption>{loader.caption}</span>
+</div>
+
+<script>
+  import { gsap, reducedMotion } from '../scripts/gsap';
+  import { loading, open } from '../scripts/intro';
+
+  const el = document.querySelector<HTMLElement>('[data-loader]')!;
+  const q = (s: string) => el.querySelectorAll(s);
+
+  if (reducedMotion) {
+    el.remove();
+    open();
+  } else {
+    gsap.set(q('[data-dot]'), { scale: 0, opacity: 1, transformOrigin: '50% 50%' });
+    q('[data-line]').forEach((l) => {
+      const len = (l as SVGGeometryElement).getTotalLength();
+      // the gap is longer than the path and the dash starts before it, so no round cap shows as a dot before drawing
+      gsap.set(l, { strokeDasharray: `${len} ${len + 20}`, strokeDashoffset: len + 10 });
+    });
+    // the count follows real progress (time, hero frames, page load), so it never parks at 90 and jumps
+    const count = q('[data-count]')[0];
+    let v = 0, loaded = document.readyState === 'complete';
+    const t0 = performance.now();
+    addEventListener('load', () => (loaded = true));
+    (function tick(now: number) {
+      const tp = Math.min(1, (now - t0) / 1400), p = loading.frames;
+      const cap = loaded && p >= 1 && tp >= 1 ? 100 : Math.min(99, tp * 30 + p * 69);   // page load only unlocks the final 100
+      v = Math.min(cap, v + (cap - v) * 0.08 + 0.15);
+      count.textContent = String(Math.floor(v));
+      if (v < 100) requestAnimationFrame(tick);
+      else gsap.delayedCall(0.25, finish);
+    })(t0);
+  }
+
+  // after 100: the count fades, ring → wave → dot draw, the wordmark settles, then the panel lifts and the hero opens
+  function finish() {
+    gsap.timeline({ onComplete: () => el.remove() })
+      .to(q('[data-count], [data-caption]'), { opacity: 0, duration: 0.4, ease: 'power2.out' }, 0)
+      .set(q('[data-line]'), { visibility: 'visible' }, 0)
+      .to(q('[data-line]'), { strokeDashoffset: 0, duration: 1, ease: 'power2.inOut', stagger: 0.45 }, 0)
+      .fromTo(q('[data-dot]'), { scale: 0 }, { scale: 1, duration: 0.45, ease: 'back.out(2.5)', immediateRender: false }, 1.15)
+      .fromTo(q('[data-word]'), { opacity: 0, y: 12, filter: 'blur(6px)' },
+        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.1, ease: 'power2.out' }, 0.8)   // whole word at once, no tracking change: letters don't jump
+      .to(q('[data-tagline]'), { opacity: 0.6, duration: 0.8 }, 1.2)
+      .to(el, { yPercent: -100, duration: 0.9, ease: 'power3.inOut' }, 2)
+      .call(open, [], 2.15);   // hero content rises as the panel opens
+  }
+</script>
+
+<style>
+  .loader { display: none; }
+
+  /* only with JS on and motion allowed: otherwise the page shows at once */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .loader {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      pointer-events: none;
+      background: var(--color-base-linen);
+      color: var(--color-text-espresso);
+    }
+  }
+
+  .loader__logo {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-28);
+  }
+  .loader__logo svg {
+    width: calc(var(--space-96) + var(--space-24));   /* 120 */
+    height: auto;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+  @media (max-width: 1023.98px) {
+    .loader__logo svg { width: calc(var(--space-96) - var(--space-8)); }   /* 88 (prototype mobile) */
+  }
+  [data-line] { visibility: hidden; }   /* JS sets the dash to each line's real length, then shows it */
+  .loader__dot {
+    fill: currentColor;
+    stroke: none;
+    opacity: 0;   /* GSAP sets scale on the SVG itself; this only hides it until then */
+  }
+
+  .loader__words {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-12);
+  }
+  .loader__words em {
+    font: var(--weight-regular) var(--size-loader-word) / 1 var(--font-display);
+    font-style: normal;
+    letter-spacing: .32em;
+    margin-right: -.32em;   /* trailing tracking would push the word off centre */
+    opacity: 0;
+    white-space: nowrap;
+  }
+  .loader__words small,
+  .loader__caption {
+    font: var(--weight-medium) var(--size-body-s) / 1 var(--font-text);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label-wide);
+    margin-right: calc(-1 * var(--tracking-label-wide));
+  }
+  .loader__words small { opacity: 0; }
+
+  .loader__count {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    text-align: center;
+    font: var(--weight-regular) var(--size-loader-count) / 1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+  .loader__caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(50% + var(--space-96) + var(--space-4));   /* 100 below the centre */
+    text-align: center;
+    opacity: .6;
+  }
+  @media (max-width: 1023.98px) {
+    .loader__caption { top: calc(50% + var(--space-64)); }
+  }
+</style>

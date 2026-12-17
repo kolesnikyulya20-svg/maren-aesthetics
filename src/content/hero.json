@@ -1,0 +1,28 @@
+{
+  "wordmark": "MAREN",
+  "headline": [
+    "You,",
+    "but rested"
+  ],
+  "tagline": "Natural results. No pressure. Prices online.",
+  "cta": {
+    "label": "Book a free consultation",
+    "href": "#book"
+  },
+  "meta": {
+    "since": "Since 2018",
+    "lead": "Led by Claire Whitman, RN",
+    "scroll": "Scroll"
+  },
+  "image": {
+    "src": "hero/hero-face.webp",
+    "alt": "Young woman with glowing skin touching her cheek"
+  },
+  "frames": {
+    "path": "/hero/frames/f",
+    "ext": ".webp",
+    "count": 121,
+    "width": 1904,
+    "height": 1084
+  }
+}

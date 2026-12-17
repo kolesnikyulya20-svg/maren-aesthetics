@@ -1,0 +1,26 @@
+{
+  "title": "Maren Aesthetics — Nurse-led med spa in Santa Monica",
+  "description": "Nurse-led med spa on Montana Avenue, Santa Monica: Botox, lip filler, Morpheus8, HydraFacial and more. Natural results, no pressure, prices online.",
+  "name": "Maren Aesthetics",
+  "locale": "en_US",
+  "themeColor": "#FFFFFF",
+  "ogImage": {
+    "src": "/og-image.jpg",
+    "width": 1200,
+    "height": 630,
+    "alt": "Maren Aesthetics: a woman with glowing skin next to the words You, but rested"
+  },
+  "business": {
+    "type": "MedicalBusiness",
+    "street": "1214 Montana Avenue",
+    "city": "Santa Monica",
+    "region": "CA",
+    "postcode": "90403",
+    "country": "US",
+    "phone": "+1-310-555-0148",
+    "email": "hello@marenclinic.com",
+    "hours": "Mo-Sa 09:00-19:00",
+    "priceRange": "$$",
+    "founded": "2018"
+  }
+}

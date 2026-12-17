@@ -1,0 +1,136 @@
+---
+// From the prototype (sections/prototype-mobile.html: .site-nav, .totop).
+// Desktop: a right-edge navigator (current section number, a hairline with a thumb that follows the page, the total).
+// Everywhere: "Back to top" appears once the hero is passed; it jumps straight to the top, no long scroll back.
+import header from '../content/header.json';
+
+const sections = ['about', 'treatments', 'claire', 'team', 'clinic', 'reviews', 'book'];
+const total = String(sections.length + 1).padStart(2, '0');   // + the hero
+---
+<div class="sitenav" aria-hidden="true" data-sitenav data-sections={JSON.stringify(sections)}>
+  <span data-sn-now>01</span>
+  <b><i data-sn-thumb></i></b>
+  <span>{total}</span>
+</div>
+
+<button class="totop" type="button" aria-label={header.toTopLabel} data-totop>
+  <span aria-hidden="true">↑</span><span class="totop__text">{header.toTop}</span>
+</button>
+
+<script>
+  import { lenis } from '../scripts/gsap';
+
+  const nav = document.querySelector<HTMLElement>('[data-sitenav]')!;
+  const now = nav.querySelector('[data-sn-now]')!;
+  const thumb = nav.querySelector<HTMLElement>('[data-sn-thumb]')!;
+  const secs = (JSON.parse(nav.dataset.sections!) as string[]).map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+  const btn = document.querySelector<HTMLButtonElement>('[data-totop]')!;
+  // phones: these scenes keep their own buttons in the bottom-right corner (Treatments: Cards/List, Book: Next)
+  const busy = ['treatments', 'book'].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+
+  function update() {
+    const h = document.documentElement.scrollHeight - innerHeight;
+    const k = h > 0 ? Math.min(1, scrollY / h) : 0;
+    thumb.style.setProperty('--k', String(k));
+    const n = secs.filter((el) => el.getBoundingClientRect().top < innerHeight / 2).length + 1;
+    now.textContent = String(n).padStart(2, '0');
+    // shown past the first screen; on phones it steps aside while a scene's own buttons sit in that corner
+    const past = scrollY > innerHeight;
+    const covered = !matchMedia('(min-width: 1024px)').matches && busy.some((el) => {
+      const r = el.getBoundingClientRect();
+      return r.top < innerHeight / 2 && r.bottom > innerHeight / 2;
+    });
+    btn.classList.toggle('is-on', past && !covered);
+  }
+  addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update);
+  update();
+
+  // straight to the top: no long scroll through every section, the page simply starts over
+  btn.addEventListener('click', () => {
+    lenis ? lenis.scrollTo(0, { immediate: true, force: true }) : scrollTo({ top: 0, behavior: 'instant' });
+    document.querySelector<HTMLElement>('.header__home')?.focus({ preventScroll: true });
+  });
+</script>
+
+<style>
+  .sitenav { display: none; }
+
+  @media (min-width: 1024px) {
+    /* difference blend keeps it readable on white and on dark photos */
+    .sitenav {
+      position: fixed;
+      right: var(--space-24);
+      top: 50%;
+      z-index: 50;
+      width: var(--space-24);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-12);
+      transform: translateY(-50%);
+      color: var(--color-base-white);
+      mix-blend-mode: difference;
+      pointer-events: none;
+      font: var(--weight-regular) var(--size-body-s) / var(--line-body-s) var(--font-text);
+      letter-spacing: .08em;
+      font-variant-numeric: tabular-nums;
+    }
+    .sitenav b {
+      position: relative;
+      width: 1px;
+      height: var(--sitenav-line);
+      background: var(--color-overlay-white-35);
+    }
+    .sitenav i {
+      position: absolute;
+      left: -1px;
+      top: 0;
+      width: 3px;
+      height: var(--sitenav-thumb);
+      border-radius: 2px;
+      background: var(--color-base-white);
+      transform: translateY(calc(var(--k, 0) * (var(--sitenav-line) - var(--sitenav-thumb))));
+    }
+  }
+
+  .totop {
+    position: fixed;
+    right: var(--space-16);
+    bottom: var(--space-16);
+    z-index: 55;
+    width: var(--totop-width);
+    height: var(--totop-size);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-8);
+    padding: 0;
+    border: 1px solid var(--color-base-sand);
+    border-radius: var(--radius-full);
+    background: var(--color-overlay-white-90);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-header);
+    color: var(--color-text-espresso);
+    font: var(--weight-regular) var(--size-body-m) / 1 var(--font-text);
+    letter-spacing: .04em;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(var(--space-12));
+    transition: opacity .4s var(--ease-out), transform .4s var(--ease-out), border-color var(--duration-fast);
+  }
+  .totop.is-on { opacity: 1; pointer-events: auto; transform: none; }
+  .totop:hover { border-color: var(--color-text-espresso); }
+  .totop:focus-visible { outline: 2px solid var(--color-text-espresso); outline-offset: 2px; }
+  .totop__text { display: none; }
+
+  @media (min-width: 1024px) {
+    .totop { right: var(--space-24); bottom: var(--space-24); }
+    .totop__text { display: inline; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .totop { transition: none; }
+  }
+</style>

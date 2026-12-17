@@ -1,0 +1,15 @@
+{
+  "wordmark": "MAREN",
+  "title": "We believe in care no one notices — only that you look rested",
+  "lines": [
+    { "indent": 0, "parts": [{ "text": "We believe in" }, { "accent": "care", "underline": true }] },
+    { "indent": 1, "parts": [{ "image": 0 }, { "text": "no one notices —" }] },
+    { "indent": 0, "parts": [{ "text": "only that you look" }, { "image": 1 }] },
+    { "indent": 2, "parts": [{ "accent": "rested" }] }
+  ],
+  "images": [
+    { "src": "about/about-street-pill.jpg", "alt": "" },
+    { "src": "about/about-cafe-pill.jpg", "alt": "" }
+  ],
+  "copy": "Maren is a nurse-led med spa in Santa Monica. Since 2018, Claire Whitman, RN, and her team keep every treatment subtle, honest and unhurried, so the result looks like you on a good day."
+}

@@ -1,0 +1,18 @@
+{
+  "label": "Sections",
+  "eyebrow": "Where to next",
+  "items": [
+    { "label": "Treatments", "href": "#treatments", "previews": ["menu/treatments-injection.jpg", "menu/treatments-mask.jpg"] },
+    {
+      "label": "About", "href": "#about", "previews": ["menu/clinic-room.jpg", "menu/sofia-reyes.jpg"],
+      "sub": [
+        { "label": "Our founder", "href": "#claire", "previews": ["claire/claire-room.jpg", "claire/claire-client.jpg"] },
+        { "label": "The team", "href": "#team", "previews": ["menu/evelyn-wong.jpg", "menu/amara-okafor.jpg"] },
+        { "label": "The clinic", "href": "#clinic", "previews": ["menu/clinic-lounge.jpg", "menu/clinic-arch.jpg"] }
+      ]
+    },
+    { "label": "Reviews", "href": "#reviews", "previews": ["menu/reviews-card.jpg", "menu/reviews-client.jpg"] },
+    { "label": "Book a visit", "href": "#book", "previews": ["menu/clinic-front-v6.jpg", "claire/claire-client.jpg"], "sign": true }
+  ],
+  "sign": { "wordmark": "MAREN", "tagline": "Aesthetic clinic" }
+}

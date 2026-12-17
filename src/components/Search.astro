@@ -1,0 +1,298 @@
+---
+// Search dialog from the prototype (sections/prototype-mobile.html, "search overlay"): treatments by name, description or
+// what they treat; before typing it shows the most booked ones; nothing found → a spelling guess, concern filters, consultation.
+// A result opens its treatment page through the 'show-treatment' event.
+import { Image } from 'astro:assets';
+import Button from './ui/Button.astro';
+import search from '../content/search.json';
+import treatments from '../content/treatments.json';
+import { asset } from '../lib/image';
+import SearchIcon from '../assets/icons/search.svg';
+
+const items = treatments.items.map((t, i) => ({
+  ...t,
+  treats: search.treats[i],
+  hay: `${t.name} ${t.lead} ${search.treats[i]}`.toLowerCase(),
+}));
+---
+<dialog class="search" aria-label={search.label} data-search data-lenis-prevent data-popular={JSON.stringify(search.popularIndexes)}>
+  <div class="search__top">
+    <label class="search__field">
+      <SearchIcon aria-hidden="true" />
+      <input type="search" placeholder={search.placeholder} autocomplete="off" aria-controls="search-list" data-search-input />
+    </label>
+    <Button label={search.close} variant="outline" data-search-close />
+  </div>
+
+  <div class="search__tags" role="group" aria-label={search.filterLabel}>
+    <span>{search.filterLabel}</span>
+    {search.chips.map((c) => <button type="button" aria-pressed="false" data-q={c.q} data-chip>{c.label}</button>)}
+  </div>
+
+  <p class="search__head" data-search-head>{search.popular}</p>
+  <ul class="search__list" id="search-list" aria-live="polite">
+    {items.map((t, i) => (
+      <li data-item={i} data-hay={t.hay}>
+        <button type="button" data-open={i}>
+          <Image src={asset(t.image)} alt="" widths={[88, 176]} sizes="88px" style={`object-position:${t.focus}`} />
+          <span><b>{t.name}</b><small>{search.treatsPrefix} {t.treats}</small></span>
+          <span class="search__meta">{t.price}</span>
+        </button>
+      </li>
+    ))}
+  </ul>
+
+  <div class="search__empty" data-search-empty hidden>
+    <p class="search__e1">{search.empty.before}<b data-search-q></b>{search.empty.after}</p>
+    <p class="search__dym" data-search-dym hidden>{search.empty.didYouMean} <button type="button" data-search-guess></button>?</p>
+    <div class="search__tags search__tags--try">
+      <span>{search.empty.try}</span>
+      {search.chips.map((c) => <button type="button" data-try={c.q}>{c.label}</button>)}
+    </div>
+    <p class="search__e2">{search.empty.text}</p>
+    <Button label={search.empty.cta.label} href={search.empty.cta.href} data-search-book />
+  </div>
+</dialog>
+
+<script>
+  import { lenis } from '../scripts/gsap';
+
+  const dlg = document.querySelector<HTMLDialogElement>('[data-search]')!;
+  const opener = document.querySelector<HTMLButtonElement>('[data-search-open]');
+  const input = dlg.querySelector<HTMLInputElement>('[data-search-input]')!;
+  const rows = [...dlg.querySelectorAll<HTMLLIElement>('[data-item]')];
+  const chips = [...dlg.querySelectorAll<HTMLButtonElement>('[data-chip]')];
+  const head = dlg.querySelector<HTMLElement>('[data-search-head]')!;
+  const empty = dlg.querySelector<HTMLElement>('[data-search-empty]')!;
+  const dym = dlg.querySelector<HTMLElement>('[data-search-dym]')!;
+  const guessBtn = dlg.querySelector<HTMLButtonElement>('[data-search-guess]')!;
+  const popular: number[] = JSON.parse(dlg.dataset.popular!);
+  const names = rows.map((r) => r.querySelector('b')!.textContent!);
+  const treats = rows.map((r) => r.querySelector('small')!.textContent!.replace(/^\S+\s/, ''));
+
+  // spelling guess: the treatment name (or a concern) closest to the query, at most 2 letters off
+  const lev = (a: string, b: string) => {
+    const d = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i++) {
+      let prev = d[0]; d[0] = i;
+      for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+    }
+    return d[b.length];
+  };
+  const vocab = [...new Set(names.concat(treats.flatMap((t) => t.split(/,\s*/))))];
+  function didYouMean(q: string) {
+    if (q.length < 3) return null;
+    let best: string | null = null, bd = 3;
+    for (const v of vocab) {
+      const d = Math.min(lev(q, v.toLowerCase()), ...v.toLowerCase().split(' ').map((w) => lev(q, w)));
+      if (d < bd) { bd = d; best = v; }
+    }
+    return best;
+  }
+
+  function show() {
+    const chip = chips.find((c) => c.getAttribute('aria-pressed') === 'true');
+    const q = input.value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
+    const idle = !chip && !words.length;   // nothing typed yet: the most booked treatments
+    let found = 0;
+    rows.forEach((r, i) => {
+      const hay = r.dataset.hay!;
+      const on = chip ? chip.dataset.q!.split(' ').some((w) => hay.includes(w))
+        : words.length ? words.every((w) => hay.includes(w)) : popular.includes(i);
+      r.hidden = !on;
+      r.style.order = idle ? String(popular.indexOf(i)) : '';
+      if (on) found++;
+    });
+    head.hidden = !idle;
+    empty.hidden = found > 0;
+    const guess = !chip && !found ? didYouMean(q) : null;
+    dym.hidden = !guess;
+    guessBtn.textContent = guess ?? '';
+    dlg.querySelector('[data-search-q]')!.textContent = chip ? chip.textContent : input.value.trim();
+  }
+
+  function open() {
+    input.value = '';
+    chips.forEach((c) => c.setAttribute('aria-pressed', 'false'));
+    show();
+    dlg.showModal();
+    lenis?.stop();
+    requestAnimationFrame(() => dlg.classList.add('is-open'));
+    input.focus();
+  }
+  function close(then?: () => void) {
+    if (!dlg.open) return;
+    dlg.classList.remove('is-open');
+    lenis?.start();
+    setTimeout(() => { dlg.close(); then ? then() : opener?.focus({ preventScroll: true }); },
+      matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300);
+  }
+
+  opener?.addEventListener('click', open);
+  dlg.querySelector('[data-search-close]')!.addEventListener('click', () => close());
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });   // Esc fades out instead of vanishing
+  input.addEventListener('input', () => { chips.forEach((c) => c.setAttribute('aria-pressed', 'false')); show(); });
+  chips.forEach((b) => b.addEventListener('click', () => {   // one filter at a time; a second click turns it off
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    chips.forEach((c) => c.setAttribute('aria-pressed', 'false'));
+    b.setAttribute('aria-pressed', String(on));
+    input.value = '';
+    show();
+  }));
+  dlg.querySelectorAll<HTMLButtonElement>('[data-try]').forEach((b) =>
+    b.addEventListener('click', () => chips.find((c) => c.dataset.q === b.dataset.try)?.click()));
+  guessBtn.addEventListener('click', () => { input.value = guessBtn.textContent!; show(); input.focus(); });
+  dlg.querySelectorAll<HTMLButtonElement>('[data-open]').forEach((b) => b.addEventListener('click', () =>
+    close(() => dispatchEvent(new CustomEvent('show-treatment', { detail: +b.dataset.open! })))));
+  dlg.querySelector('[data-search-book]')!.addEventListener('click', () => close(() => {}));
+</script>
+
+<style>
+  .search {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-base-white);
+    color: var(--color-text-espresso);
+    font-family: var(--font-text);
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-12)));
+    transition: opacity .4s var(--ease-out), transform var(--duration-soft) var(--ease-out);
+  }
+  .search.is-open { opacity: 1; transform: none; }
+  .search::backdrop { background: transparent; }
+
+  .search__top { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-20) var(--space-16) 0; }
+  .search__field {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    padding-bottom: var(--space-12);
+    border-bottom: 1px solid var(--color-text-espresso);
+  }
+  .search__field svg { width: var(--space-20); height: var(--space-20); flex: none; }
+  .search__field input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    font: var(--weight-regular) var(--search-input-size) / var(--search-input-line) var(--font-display);
+    color: var(--color-text-espresso);
+  }
+  .search__field input::placeholder { color: var(--color-text-cocoa); }
+  .search__field input::-webkit-search-cancel-button { display: none; }
+  .search__field:focus-within { box-shadow: 0 1px 0 var(--color-text-espresso); }
+
+  .search__tags {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-20) var(--space-16) var(--space-4);
+    overflow-x: auto;
+    scrollbar-width: none;
+    font-size: var(--size-body-m);
+    color: var(--color-text-cocoa);
+  }
+  .search__tags > span { display: none; margin-right: var(--space-8); }
+  .search__tags button {
+    flex: none;
+    height: var(--search-chip-height);
+    padding: 0 var(--space-16);
+    border: 1px solid var(--color-base-sand);
+    border-radius: var(--radius-full);
+    background: none;
+    font: inherit;
+    color: var(--color-text-espresso);
+    cursor: pointer;
+    transition: border-color var(--duration-fast);
+  }
+  .search__tags button:hover { border-color: var(--color-text-espresso); }
+  .search__tags button[aria-pressed='true'] {
+    background: var(--color-text-espresso);
+    border-color: var(--color-text-espresso);
+    color: var(--color-base-white);
+  }
+
+  .search__head {
+    margin: var(--space-32) var(--space-20) calc(-1 * var(--space-16));
+    font-size: var(--size-body-s);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--color-text-cocoa);
+  }
+  .search__list { display: flex; flex-direction: column; list-style: none; margin: var(--space-24) var(--space-8) var(--space-48); padding: 0; }
+  .search__list li + li { border-top: 1px solid var(--color-base-sand); }
+  .search__list li[hidden] { display: none; }
+  .search__list button {
+    width: 100%;
+    display: grid;
+    grid-template-columns: var(--search-thumb) 1fr;
+    gap: var(--space-16);
+    align-items: center;
+    padding: var(--space-12) var(--space-16);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--duration-fast);
+  }
+  .search__list button:hover,
+  .search__list button:focus-visible { background: var(--color-base-linen); }
+  .search__list img { width: var(--search-thumb); height: var(--search-thumb); border-radius: var(--radius-md); object-fit: cover; }
+  .search__list b { display: block; font: var(--weight-regular) var(--size-heading-h4) / var(--search-title-line) var(--font-display); }
+  .search__list small { display: block; margin-top: var(--space-8); font-size: var(--size-body-m); color: var(--color-text-cocoa); }
+  .search__meta { display: none; font-size: var(--size-body-m); font-weight: var(--weight-medium); }
+
+  .search__empty { margin: var(--space-48) var(--space-20); }
+  .search__empty[hidden] { display: none; }
+  .search__e1 { margin: 0; font: var(--weight-regular) var(--search-empty-size) / var(--search-empty-line) var(--font-display); }
+  .search__dym { margin: var(--space-16) 0 0; font-size: var(--search-dym-size); font-weight: var(--weight-light); }
+  .search__dym button {
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--color-text-espresso);
+    background: none;
+    font: inherit;
+    font-weight: var(--weight-medium);
+    color: var(--color-text-espresso);
+    cursor: pointer;
+  }
+  .search__tags--try { padding: var(--space-24) 0 0; flex-wrap: wrap; }
+  .search__tags--try > span { display: block; width: 100%; }
+  .search__e2 {
+    margin: var(--space-16) 0 var(--space-28);
+    max-width: var(--search-text-width);
+    font-size: var(--size-body-l);
+    line-height: var(--line-body-l);
+    font-weight: var(--weight-light);
+    color: var(--color-text-cocoa);
+  }
+
+  @media (min-width: 1024px) {
+    .search__top { gap: var(--space-40); padding: var(--space-48) var(--space-64) 0; }
+    .search__field { gap: var(--space-20); padding-bottom: var(--space-16); }
+    .search__field svg { width: var(--space-28); height: var(--space-28); }
+    .search__tags { padding: var(--space-24) var(--space-64) 0; overflow: visible; }
+    .search__tags > span { display: inline; }
+    .search__head { margin: var(--space-40) var(--space-64) calc(-1 * var(--space-16)); }
+    .search__list { margin: var(--space-32) var(--space-48) var(--space-64); }
+    .search__list button { grid-template-columns: var(--search-thumb) 1fr auto; gap: var(--space-24); }
+    .search__list b { font-size: var(--size-heading-h3); }
+    .search__meta { display: block; }
+    .search__empty { margin: calc(var(--space-48) + var(--space-8)) var(--space-64); }
+  }
+</style>

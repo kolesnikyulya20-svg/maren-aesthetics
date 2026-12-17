@@ -1,0 +1,133 @@
+{
+  "title": "Book a visit",
+  "address": "Montana Avenue, Santa Monica · Mon–Sat, 9:00–19:00",
+  "photo": { "src": "menu/clinic-front-v6.jpg", "alt": "The Maren entrance on Montana Avenue: oak door, an olive tree in a terracotta pot and two black-framed windows with linen curtains" },
+  "sign": { "word": "MAREN", "small": "AESTHETIC CLINIC" },
+
+  "choice": {
+    "eyebrow": "Book a visit",
+    "title": "How would you like to start?",
+    "options": [
+      { "path": "consult", "title": "First consultation", "text": "Meet a nurse, talk it through, see what would help. No treatment that day.", "meta": "Free · 30 min" },
+      { "path": "treat", "title": "Book a treatment", "text": "You already know what you want. See the price before you book.", "meta": "From $175 · 15–60 min" }
+    ],
+    "note": "Not sure? Most first visits start with a free consultation. Or call us: (310) 555-0142."
+  },
+
+  "segment": { "label": "Type of visit", "consult": "First consultation · Free", "treat": "Treatment · priced" },
+  "steps": ["01 Treatment & nurse", "02 Day & time", "03 Your details"],
+
+  "treatments": [
+    { "name": "Botox", "price": "from $12 / unit", "min": 15 },
+    { "name": "Morpheus8", "price": "from $900 / session", "min": 60 },
+    { "name": "Lip filler", "price": "from $650 / 1 ml", "min": 30 },
+    { "name": "HydraFacial", "price": "from $199", "min": 45 },
+    { "name": "Cheek filler", "price": "from $750 / syringe", "min": 45 },
+    { "name": "Moxi laser", "price": "from $450 / session", "min": 30 },
+    { "name": "Sculptra", "price": "from $850 / vial", "min": 45 },
+    { "name": "Chemical peel", "price": "from $175", "min": 30 },
+    { "name": "BBL photofacial", "price": "from $400 / session", "min": 30 }
+  ],
+
+  "nurses": [
+    { "id": "any", "name": "Any nurse", "role": "First free", "full": "the first free nurse", "photo": "book/team-group.jpg", "photoPos": "50% 18%", "alt": "The Maren team together: Claire, Sofia, Amara, Dr. Wong and Hannah in a sunlit treatment room" },
+    { "id": "claire", "name": "Claire", "role": "Founder", "full": "Claire Whitman, RN", "does": [0, 2, 4, 6], "freeFrom": 13, "avatar": "nurses/claire.jpg", "photo": "claire/claire-room.jpg", "photoPos": "49% 30%", "alt": "Claire Whitman, RN, in a sunlit treatment room" },
+    { "id": "sofia", "name": "Sofia", "role": "Injector", "full": "Sofia Reyes, RN", "does": [0, 2, 4], "avatar": "nurses/sofia.jpg", "photo": "team/sofia-reyes.jpg", "photoPos": "50% 22%", "alt": "Sofia Reyes, RN" },
+    { "id": "hannah", "name": "Hannah", "role": "Skin & laser", "full": "Hannah Brooks, RN", "does": [3, 5, 7, 8], "avatar": "nurses/hannah.jpg", "photo": "team/hannah-brooks.jpg", "photoPos": "50% 22%", "alt": "Hannah Brooks, RN" },
+    { "id": "amara", "name": "Amara", "role": "Injector", "full": "Amara Okafor, RN", "does": [0, 3, 6], "avatar": "nurses/amara.jpg", "photo": "team/amara-okafor.jpg", "photoPos": "50% 22%", "alt": "Amara Okafor, RN" },
+    { "id": "wong", "name": "Dr. Wong", "role": "Medical dir.", "full": "Dr. Evelyn Wong, MD", "does": [0, 1, 6], "away": true, "avatar": "nurses/wong.jpg", "photo": "team/evelyn-wong.jpg", "photoPos": "50% 22%", "alt": "Dr. Evelyn Wong, MD" }
+  ],
+
+  "schedule": {
+    "days": 14,
+    "fullDay": 2,
+    "awayUntilDay": 14,
+    "times": ["9:30", "10:30", "11:30", "13:00", "14:30", "16:00", "17:30"],
+    "weekdays": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+  },
+
+  "text": {
+    "consultWhat": "First consultation",
+    "consultAbout": "First consultation · about {t}",
+    "consultPrice": "Free · 30 min",
+    "chooseTreatment": "Choose a treatment",
+    "treatPrice": "{price} · {min} min",
+    "next": "Next",
+    "back": "Back",
+    "confirm": "Confirm booking",
+    "joinWaitlist": "Join waitlist",
+    "confirming": "Confirming…",
+
+    "topicTitle": "What would you like to talk about?",
+    "optional": "optional",
+    "notSure": "Not sure yet",
+    "treatTitle": "Choose a treatment",
+    "whoTitle": "Who would you like to see?",
+    "notFor": "Not for {t}",
+    "doesnt": "{n} doesn’t do {t}",
+    "hintTreatment": "Choose a treatment to see times",
+
+    "dayTimeTitle": "Day & time",
+    "nobodyTitle": "No free times for {t} right now",
+    "nobodyText": "At Maren only {who} {does} {t}, and {they} booked until {date}. Join the waitlist and we’ll text you when a slot opens, or come for a free consultation in the meantime.",
+    "nobodyWait": "Join the waitlist",
+    "nobodyConsult": "Free consultation instead",
+    "hintNobody": "Join the waitlist or book a consultation",
+    "awayTitle": "Dr. Wong is booked for the next two weeks",
+    "awayText": "She has no free slots until {date}. Any of our nurses can see you sooner, or join her waitlist and we’ll text you when a slot opens.",
+    "awayAny": "See any nurse",
+    "awayWait": "Join the waitlist",
+    "hintAway": "Choose another nurse or join the waitlist",
+    "pickDay": "Pick a day",
+    "anyNurse": "any nurse",
+    "withNurse": "with {n}",
+    "closed": "Closed",
+    "dayClosed": ", closed",
+    "dayFull": ", fully booked",
+    "bookedUntilTitle": "{n} is fully booked until {date}",
+    "bookedUntilText": "{n}’s diary is full for the next {span}. Take her first free day, or see another nurse sooner.",
+    "week": "week",
+    "twoWeeks": "two weeks",
+    "bookDay": "Book {date}",
+    "anySooner": "See any nurse sooner",
+    "dayHint": "Crossed-out days are fully booked. Sundays we are closed.",
+    "pickTime": "Pick a time",
+    "loadingTimes": "Loading free times",
+    "fullOnTitle": "Fully booked on {date}",
+    "fullOnAny": "Every nurse is booked that day.",
+    "fullOnNurse": "{n} has no free time that day.",
+    "nextAvailable": "Next available: {date}",
+    "anyNurseBtn": "Any nurse",
+    "hintDayTime": "Pick a day and a time",
+
+    "detailsTitle": "Your details",
+    "waitTitle": "Join Dr. Wong’s waitlist",
+    "fieldName": "Full name",
+    "fieldPhone": "Phone",
+    "fieldEmail": "Email",
+    "fieldNote": "Anything we should know? (optional)",
+    "errName": "Please tell us your name",
+    "errPhone": "Please enter a phone number we can text",
+    "errEmail": "This email doesn’t look right",
+    "sumWait": "Waitlist · Dr. Evelyn Wong, MD",
+    "sumWhen": "{date} · {time}",
+    "sumWith": "with {n}",
+    "sumNewTime": "Choose a new time above",
+    "hintTime": "Pick a time above",
+
+    "takenTitle": "{when} was just booked by someone else",
+    "takenWhen": "{date} at {time}",
+    "takenText": "Nothing has been booked for you yet. Your details are saved — pick one of the closest times{with}:",
+    "takenWith": " with {n}",
+    "sameDay": "Same day",
+    "allTimes": "See all times",
+    "failTitle": "We couldn’t confirm your visit",
+    "failText": "Nothing has been booked yet — the connection dropped before we heard back. Your details are saved, so you can simply try again.",
+    "tryAgain": "Try again",
+    "call": "Call (310) 555-0148",
+    "callHref": "tel:+13105550148",
+
+    "thankYouHref": "/thank-you"
+  }
+}

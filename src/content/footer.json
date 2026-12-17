@@ -1,0 +1,26 @@
+{
+  "label": "Contacts and opening hours",
+  "visit": {
+    "title": "Visit",
+    "address": ["1214 Montana Avenue", "Santa Monica, CA 90403"],
+    "link": { "label": "Get directions ↗", "href": "https://maps.google.com/?q=1214+Montana+Avenue+Santa+Monica" }
+  },
+  "contact": {
+    "title": "Contact",
+    "links": [
+      { "label": "(310) 555-0148", "href": "tel:+13105550148" },
+      { "label": "hello@marenclinic.com", "href": "mailto:hello@marenclinic.com" },
+      { "label": "Instagram ↗", "href": "#", "external": true }
+    ]
+  },
+  "hours": {
+    "title": "Hours",
+    "rows": [
+      { "days": "Mon–Sat", "time": "9:00–19:00" },
+      { "days": "Sunday", "time": "Closed", "closed": true }
+    ]
+  },
+  "wordmark": "MAREN",
+  "copyright": "© 2026 Maren Aesthetics. All rights reserved.",
+  "privacy": { "label": "Privacy policy", "href": "#" }
+}

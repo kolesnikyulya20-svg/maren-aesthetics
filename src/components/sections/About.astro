@@ -1,0 +1,240 @@
+---
+// Figma "Desktop / 02 About" (309:78); mobile from sections/prototype-mobile.html (static, no scroll effects).
+// Motion (prototype): MAREN drops in behind the phrase as the hero lets go, the phrase writes itself word by word,
+// then fills with colour as you scroll, and the paragraph darkens word by word.
+import { Image } from 'astro:assets';
+import about from '../../content/about.json';
+import { asset } from '../../lib/image';
+
+type Part = { text?: string; accent?: string; underline?: boolean; image?: number };
+const words = (s: string) => s.split(' ');
+---
+<section class="about" id="about" aria-labelledby="about-title" data-about>
+  <p class="about__wordmark" aria-hidden="true" data-maren>
+    {[...about.wordmark].map((ch) => <span>{ch}</span>)}
+  </p>
+
+  <h2 class="about__phrase" id="about-title" aria-label={about.title}>
+    {about.lines.map((line) => (
+      <span class={`about__line about__line--${line.indent}`} aria-hidden="true">
+        {(line.parts as Part[]).map((part) =>
+          part.image !== undefined ? (
+            <span class="about__pill">
+              <Image src={asset(about.images[part.image].src)} alt={about.images[part.image].alt} widths={[240, 480]} sizes="120px" data-reveal />
+            </span>
+          ) : part.accent ? (
+            <em class="about__accent">
+              <span class="about__word" data-reveal data-word>{part.accent}</span>
+              {part.underline && <span class="about__underline" data-underline></span>}
+            </em>
+          ) : (
+            <span class="about__words">
+              {words(part.text!).map((w) => <span class="about__word" data-reveal data-word>{w}</span>)}
+            </span>
+          )
+        )}
+      </span>
+    ))}
+  </h2>
+
+  <p class="about__copy" data-copy>
+    {words(about.copy).map((w, i) => <>{i > 0 && ' '}<span>{w}</span></>)}
+  </p>
+</section>
+
+<script>
+  import { gsap, ScrollTrigger, reducedMotion, SCRUB, rise } from '../../scripts/gsap';
+
+  const about = document.querySelector<HTMLElement>('[data-about]')!;
+  rise(about.querySelectorAll('.about__line, .about__copy'));   // mobile: fade up as it scrolls in
+  const sand = getComputedStyle(document.documentElement).getPropertyValue('--color-base-sand').trim();
+  const stone = getComputedStyle(document.documentElement).getPropertyValue('--color-base-stone').trim();
+
+  if (matchMedia('(min-width: 1024px)').matches && !reducedMotion) {
+    marenDrop();
+    writePhrase();
+    fillPhrase();
+    darkenCopy();
+  }
+
+  // ---- MAREN stays in its place behind the phrase: it comes out of a light haze as the section scrolls in
+  // (faint → full colour) while its letters move apart. No hand-over from the hero, nothing travels between screens ----
+  function marenDrop() {
+    const word = about.querySelector<HTMLElement>('[data-maren]')!;
+    const letters = word.querySelectorAll('span');
+    const SPREAD = 70;   // px from the prototype: how far the letters move apart
+
+    gsap.fromTo(word, { opacity: 0.12 }, { opacity: 1, ease: 'none',
+      scrollTrigger: { trigger: about, start: 'top bottom', end: 'top top', scrub: SCRUB } });
+    gsap.fromTo(letters, { x: 0 }, { x: (i) => (i - 2) * SPREAD, ease: 'power1.inOut',
+      scrollTrigger: { trigger: about, start: 'top bottom', end: 'top top', scrub: SCRUB } });
+  }
+
+  // ---- once in view the phrase writes itself word by word out of a soft blur; photos open in their turn ----
+  function writePhrase() {
+    const items = about.querySelectorAll('[data-reveal]');
+    const PACE = 0.09;
+    const tl = gsap.timeline({ paused: true });
+    items.forEach((el, i) => {
+      const t = i * PACE;
+      if (el.tagName === 'IMG') {
+        tl.fromTo(el, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.79, ease: 'back.out(1.2)' }, t);
+      } else {
+        tl.fromTo(el, { opacity: 0, y: 28, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.8, ease: 'power3.out' }, t);
+      }
+      if (el.nextElementSibling?.hasAttribute('data-underline')) {
+        tl.fromTo(el.nextElementSibling, { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: 'expo.out' }, t + 0.35);   // underline draws just after "care"
+      }
+    });
+    ScrollTrigger.create({ trigger: about, start: 'top 55%', once: true, onEnter: () => tl.play() });
+  }
+
+  // ---- the phrase fills with colour as you scroll: pale first, its own colour once the scroll reaches it ----
+  function fillPhrase() {
+    const words = gsap.utils.toArray<HTMLElement>('[data-word]', about);
+    const goal = words.map((w) => getComputedStyle(w).color);
+    gsap.fromTo(words, { color: sand }, {
+      color: (i) => goal[i],
+      ease: 'none',
+      stagger: 0.12,   // about 1.5 words blending at any moment
+      scrollTrigger: { trigger: '.about__phrase', start: 'top 90%', end: 'top 40%', scrub: SCRUB },
+    });
+  }
+
+  // ---- the paragraph darkens word by word as it scrolls up the window ----
+  function darkenCopy() {
+    const words = about.querySelectorAll<HTMLElement>('[data-copy] span');
+    words.forEach((w) => (w.style.color = stone));
+    ScrollTrigger.create({
+      trigger: '[data-copy]', start: 'top bottom', end: 'top 85%',
+      onUpdate: ({ progress }) => {
+        const n = Math.round(progress * words.length);
+        words.forEach((w, i) => (w.style.color = i < n ? '' : stone));
+      },
+    });
+  }
+</script>
+
+<style>
+  .about {
+    position: relative;
+    color: var(--color-text-espresso);
+  }
+
+  @media (min-width: 1024px) {
+    .about {
+      height: var(--about-height);
+      overflow-x: clip;   /* the wordmark letters fly out sideways as it scrolls away; no page scroll to the side */
+    }
+
+    /* big MAREN behind the phrase */
+    .about__wordmark {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: var(--about-wordmark-top);
+      z-index: 0;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      font: var(--weight-regular) var(--size-wordmark) / var(--line-wordmark) var(--font-display);
+      letter-spacing: var(--tracking-wordmark);
+      color: var(--color-base-sand);
+      pointer-events: none;
+    }
+    .about__wordmark span { display: inline-block; }
+
+    .about__phrase {
+      position: absolute;
+      z-index: 2;
+      left: min(var(--about-inset), 9.73vw);   /* 1024–1439: the layout scales with the 1440 frame */
+      top: var(--about-inset);
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      font: var(--weight-regular) var(--size-display) / var(--line-display-l) var(--font-display);
+      font-size: min(var(--size-display), 6.12vw);
+    }
+    .about__line {
+      display: flex;
+      align-items: center;
+      gap: var(--space-24);
+      white-space: nowrap;
+    }
+    .about__line--1 { padding-left: min(var(--about-indent-1), 10.42vw); }
+    .about__line--2 { padding-left: min(var(--about-indent-2), 32.64vw); }
+    .about__words { display: flex; gap: .3em; }   /* Figma: 26px between words at 88px */
+    .about__word { display: inline-block; }
+
+    .about__accent {
+      position: relative;
+      font-style: normal;
+      color: var(--color-accent-caramel);
+    }
+    .about__underline {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: .06em;
+      height: .035em;
+      background: currentColor;
+      transform-origin: left;
+    }
+
+    .about__pill {
+      flex: none;
+      width: var(--pill-width);
+      height: var(--pill-height);
+    }
+    .about__pill img {
+      width: 100%;
+      height: 100%;
+      border-radius: var(--radius-md);
+      object-fit: cover;
+      transform-origin: 50% 92%;
+      transition: rotate var(--duration-bar) var(--ease-out);
+    }
+    .about__pill:hover img { rotate: -5deg; }
+
+    .about__copy {
+      position: absolute;
+      z-index: 2;
+      left: min(var(--about-copy-left), 66.12vw);
+      top: var(--about-copy-top);
+      width: min(var(--about-copy-width), 29.17vw);
+      margin: 0;
+      font: var(--weight-light) var(--size-body-l) / var(--line-body-relaxed) var(--font-text);
+    }
+    .about__copy span { transition: color .35s var(--ease-out); }
+  }
+
+  /* Mobile 375 (prototype): phrase 32/40 in the flow, small photo pills, copy indented under it; MAREN already runs in the hero */
+  @media (max-width: 1023.98px) {
+    .about { padding: var(--layout-section-gap) var(--layout-page-margin); }
+    .about__wordmark { display: none; }
+    .about__phrase {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      font: var(--weight-regular) var(--size-heading-h3) / var(--line-heading-h3) var(--font-display);
+    }
+    .about__line { display: flex; align-items: center; gap: var(--space-12); white-space: nowrap; }
+    .about__line--1 { padding-left: var(--about-indent-1); }
+    .about__line--2 { padding-left: var(--about-indent-2); }
+    .about__words { display: flex; gap: .3em; }
+    .about__accent { position: relative; font-style: normal; color: var(--color-accent-caramel); }
+    .about__underline { position: absolute; left: 0; right: 0; bottom: .06em; height: .035em; background: currentColor; }
+    .about__pill { flex: none; width: var(--pill-width); height: var(--pill-height); }
+    .about__pill img { width: 100%; height: 100%; border-radius: var(--radius-sm); object-fit: cover; }
+    .about__copy {
+      margin: var(--space-40) 0 0 var(--space-64);
+      font: var(--weight-light) var(--size-body-l) / var(--line-body-relaxed) var(--font-text);
+    }
+  }
+
+  /* hidden before the phrase writes itself; only with JS on and motion allowed */
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    :global(.js) .about [data-reveal] { opacity: 0; }
+    :global(.js) .about__underline { transform: scaleX(0); }
+  }
+</style>

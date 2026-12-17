@@ -1,0 +1,198 @@
+---
+// Figma "Desktop / 09 Claire — founder" (310:339). Mobile (prototype): photo on top, the two panels stacked under it, no scroll effects.
+// Full-bleed photo with two light panels over it. Motion (prototype): the photo opens from a small window to the full
+// frame as the section scrolls in, then the panels slide in, the heading writes itself and the rest fades up in turn.
+import { Image } from 'astro:assets';
+import Button from '../ui/Button.astro';
+import claire from '../../content/claire.json';
+import { asset } from '../../lib/image';
+---
+<section class="cl" id="claire" aria-labelledby="cl-title" data-cl>
+  <div class="cl__stage" data-stage>
+    <Image class="cl__bg" src={asset(claire.background.src)} alt={claire.background.alt} widths={[1400, 2400]} sizes="100vw" data-bg />
+
+    <div class="cl__panel cl__panel--left" data-panel>
+      <h2 class="cl__title" id="cl-title">
+        {claire.title.map((w) => <span class="cl__word" data-word>{w}</span>)}
+      </h2>
+      <div class="cl__foot">
+        <h3 class="cl__role" data-fade>{claire.role[0]}<br />{claire.role[1]}</h3>
+        <p class="cl__text" data-fade>{claire.text}</p>
+        <span class="cl__meta" data-fade>{claire.meta}</span>
+        <span data-fade><Button label={claire.cta.label} href={claire.cta.href} /></span>
+      </div>
+    </div>
+
+    <div class="cl__panel cl__panel--right" data-panel>
+      {claire.photos.map((p) => (
+        <div class="cl__photo" data-fade><Image src={asset(p.src)} alt={p.alt} widths={[552]} sizes="276px" /></div>
+      ))}
+      <blockquote class="cl__quote" data-fade>
+        {claire.quote}
+        <cite>{claire.cite}</cite>
+      </blockquote>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { gsap, reducedMotion, SCRUB } from '../../scripts/gsap';
+
+  const sec = document.querySelector<HTMLElement>('[data-cl]')!;
+  if (!reducedMotion) {
+    const q = (s: string) => sec.querySelectorAll(s);
+    const desktop = matchMedia('(min-width: 1024px)').matches;
+    // panels, heading and texts settle in once the photo is (almost) full
+    const settle = gsap.timeline({ paused: true })
+      .to(q('[data-panel]'), { opacity: 1, x: 0, duration: 0.9, ease: 'power3.out', stagger: 0.15 }, 0.25)
+      .to(q('[data-word]'), { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.8, ease: 'power3.out', stagger: 0.08 }, 0.33)
+      .to(q('[data-fade]'), { opacity: 1, y: 0, duration: 0.79, ease: 'power3.out', stagger: 0.1 }, 0.5);
+
+    if (desktop) {
+      // the photo opens from a small window to the full frame while the section scrolls in
+      gsap.timeline({
+        scrollTrigger: {
+          trigger: sec, start: 'top bottom', end: 'bottom bottom', scrub: SCRUB,
+          onUpdate: (s) => { if (s.progress > 0.92) settle.play(); },
+        },
+      })
+        .fromTo(q('[data-stage]'), { clipPath: 'inset(30% 34% round 16px)' }, { clipPath: 'inset(0% 0% round 16px)', ease: 'power1.inOut' }, 0)
+        .fromTo(q('[data-bg]'), { scale: 1.25 }, { scale: 1, ease: 'power1.inOut' }, 0);
+    } else {
+      // mobile (prototype-mobile): the photo grows from a small frame in the centre as it scrolls up the screen,
+      // then the panels below settle in
+      gsap.fromTo(q('[data-bg]'), { clipPath: 'inset(24% 26% round 16px)' }, {
+        clipPath: 'inset(0% 0% round 16px)', ease: 'power1.inOut',
+        scrollTrigger: { trigger: q('[data-bg]')[0], start: 'top bottom', end: 'bottom bottom', scrub: SCRUB,
+          onUpdate: (s) => { if (s.progress > 0.92) settle.play(); } },
+      });
+    }
+  }
+</script>
+
+<style>
+  .cl {
+    position: relative;
+    background: var(--color-base-white);
+    color: var(--color-text-espresso);
+  }
+
+    .cl {
+      height: clamp(var(--claire-min-height), 100vh, var(--claire-max-height));   /* one window tall, so it always fits */
+      padding: var(--space-24);
+    }
+    .cl__stage {
+      position: relative;
+      height: 100%;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--color-base-sand);
+    }
+    .cl__bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 25%;
+    }
+
+    .cl__panel {
+      position: absolute;
+      top: var(--space-40);
+      bottom: var(--space-40);
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-md);
+      background: var(--color-base-white);
+    }
+    .cl__panel--left {
+      left: var(--space-40);
+      width: var(--claire-panel-left);
+      padding: calc(var(--space-48) + var(--space-4)) calc(var(--space-40) + var(--space-4)) var(--space-48);
+    }
+    .cl__panel--right {
+      right: var(--space-40);
+      width: var(--claire-panel-right);
+      padding: var(--space-32) var(--space-28) var(--space-40);
+    }
+
+    .cl__title {
+      margin: 0;
+      font: var(--weight-regular) var(--size-display-xl) / var(--line-display-xl) var(--font-display);
+      letter-spacing: var(--tracking-display);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .cl__word { display: block; width: fit-content; }
+
+    .cl__foot { margin-top: auto; }
+    .cl__role {
+      margin: 0 0 var(--space-16);
+      font: var(--weight-regular) var(--size-heading-h4) / var(--line-heading-h4) var(--font-display);
+      text-transform: uppercase;
+    }
+    .cl__text {
+      width: var(--claire-text-width);
+      margin: 0 0 var(--space-20);
+      font: var(--weight-light) var(--size-body-m) / var(--line-body-l) var(--font-text);
+      color: var(--color-text-cocoa);
+    }
+    .cl__meta {
+      display: block;
+      margin-bottom: var(--space-28);
+      font: var(--weight-regular) var(--size-body-s) / var(--line-overline) var(--font-text);
+      letter-spacing: .04em;
+      color: var(--color-text-cocoa);
+    }
+    .cl__foot > span:last-child { display: block; width: fit-content; }
+
+    .cl__photo {
+      height: var(--claire-photo-height);
+      margin-bottom: var(--space-16);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .cl__photo img { width: 100%; height: 100%; object-fit: cover; }
+    .cl__quote {
+      margin: auto 0 0;
+      font: var(--weight-regular) var(--size-heading-h4) / var(--line-heading-h4) var(--font-display);
+    }
+    .cl__quote cite {
+      display: block;
+      margin-top: var(--space-16);
+      font: normal var(--weight-regular) var(--size-body-s) / var(--line-body-s) var(--font-text);
+      letter-spacing: var(--tracking-number);
+      color: var(--color-text-cocoa);
+    }
+
+  /* Mobile 375 (prototype): photo first, the founder text under it, then two small photos and the quote */
+  @media (max-width: 1023.98px) {
+    .cl { height: auto; padding: var(--space-16); overflow-x: clip; }   /* the right panel waits 32px off to the side before it settles in */
+    .cl__stage { height: auto; display: flex; flex-direction: column; gap: var(--space-12); overflow: visible; background: none; }
+    .cl__bg { position: relative; height: var(--m-claire-photo-height); border-radius: var(--radius-md); }
+    .cl__panel { position: static; width: auto; }
+    .cl__panel--left { width: auto; padding: var(--space-32) var(--layout-page-margin) var(--space-12); }
+    .cl__panel--right {
+      width: auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-12);
+      padding: var(--space-16) var(--layout-page-margin) var(--layout-page-margin);
+    }
+    .cl__title { font: var(--weight-regular) var(--size-headline) / var(--line-headline) var(--font-display); }
+    .cl__foot { margin-top: var(--space-40); }
+    .cl__text { width: auto; }
+    .cl__photo { margin: 0; }
+    .cl__quote { grid-column: 1 / -1; margin-top: var(--space-12); }
+  }
+
+  /* hidden until the photo is full; only with JS on and motion allowed */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .cl__panel { opacity: 0; }
+    :global(.js) .cl__panel--left { transform: translateX(calc(-1 * var(--space-32))); }
+    :global(.js) .cl__panel--right { transform: translateX(var(--space-32)); }
+    :global(.js) .cl__word { opacity: 0; filter: blur(14px); transform: translateY(var(--space-32)); }
+    :global(.js) .cl [data-fade] { opacity: 0; transform: translateY(var(--space-16)); }
+  }
+</style>

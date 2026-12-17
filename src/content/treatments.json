@@ -1,0 +1,97 @@
+{
+  "eyebrow": "Treatments",
+  "title": [
+    "What would you like",
+    "to soften?"
+  ],
+  "intro": "Nine gentle treatments, chosen with a nurse. Open one to see time, downtime and price.",
+  "view": "View treatment",
+  "skip": "Skip treatments",
+  "viewLabel": "View treatments as",
+  "cards": "Cards",
+  "list": "List",
+  "listLabel": "All treatments and prices",
+  "items": [
+    {
+      "name": "Botox",
+      "lead": "Softens frown and laugh lines, while your face still moves like yours.",
+      "concerns": "Frown lines, crow’s feet",
+      "time": "15 min",
+      "price": "from $12 / unit",
+      "image": "treatments/botox.jpg",
+      "focus": "33% 50%"
+    },
+    {
+      "name": "Morpheus8",
+      "lead": "Microneedling with radiofrequency that firms skin and softens scars.",
+      "concerns": "Acne scars, loose skin",
+      "time": "60 min",
+      "price": "from $900 / session",
+      "image": "treatments/morpheus8.jpg",
+      "focus": "23% 50%"
+    },
+    {
+      "name": "Lip filler",
+      "lead": "A little hyaluronic acid for shape and hydration, never a different mouth.",
+      "concerns": "Thin lips, uneven shape",
+      "time": "30 min",
+      "price": "from $650 / 1 ml",
+      "image": "treatments/lip-filler.jpg",
+      "focus": "77% 50%"
+    },
+    {
+      "name": "HydraFacial",
+      "lead": "Cleanses, exfoliates and hydrates in one gentle pass.",
+      "concerns": "Dull skin, congestion",
+      "time": "45 min",
+      "price": "from $199",
+      "image": "treatments/hydrafacial.jpg",
+      "focus": "18% 50%"
+    },
+    {
+      "name": "Cheek filler",
+      "lead": "Restores lost volume, so the face looks lifted, not filled.",
+      "concerns": "Flat cheeks, tired look",
+      "time": "45 min",
+      "price": "from $750 / syringe",
+      "image": "treatments/cheek-filler.jpg",
+      "focus": "43% 50%"
+    },
+    {
+      "name": "Moxi laser",
+      "lead": "A gentle laser for sun spots, uneven tone and the first fine lines.",
+      "concerns": "Sun spots, dull tone",
+      "time": "30 min",
+      "price": "from $450 / session",
+      "image": "treatments/moxi.jpg",
+      "focus": "80% 50%"
+    },
+    {
+      "name": "Sculptra",
+      "lead": "Helps your skin rebuild its own collagen, slowly and naturally.",
+      "concerns": "Hollow temples, volume loss",
+      "time": "45 min",
+      "price": "from $850 / vial",
+      "image": "treatments/sculptra.jpg",
+      "focus": "57% 50%"
+    },
+    {
+      "name": "Chemical peel",
+      "lead": "Lifts dull surface cells to reveal brighter, smoother skin.",
+      "concerns": "Dullness, mild acne marks",
+      "time": "30 min",
+      "price": "from $175",
+      "image": "treatments/peel.jpg",
+      "focus": "39% 50%"
+    },
+    {
+      "name": "BBL photofacial",
+      "lead": "Broadband light fades redness and sun damage for an even tone.",
+      "concerns": "Redness, broken capillaries",
+      "time": "30 min",
+      "price": "from $400 / session",
+      "image": "treatments/bbl.jpg",
+      "focus": "30% 50%"
+    }
+  ]
+}

@@ -1,0 +1,201 @@
+---
+// Figma "Desktop / 08 Treatment page — 01…09" (320:2, 309:1525 …) and "Mobile / 08 Treatment page — 01…09" (297:1125 …).
+// One modal <dialog> over the landing that shows one treatment at a time. Anything on the page opens it with
+// dispatchEvent(new CustomEvent('show-treatment', { detail: index })): a treatment card, a list row, a review's tag.
+// One layout for all nine (redesign of Figma 411:163): text on the left, a photo collage on the right as tall as the text,
+// so nothing is left empty. Collage: the main photo on top, the others in a row under it (1, 2 or 3 photos). Phones: collage first.
+// Esc or "Back to treatments" closes it and focus goes back to what opened it; the page underneath never scrolls.
+// "Book" and "Book a … consultation" close it and land on the form with the treatment already picked (Book.astro reads data-t).
+import { Image } from 'astro:assets';
+import tp from '../content/treatment-pages.json';
+import tr from '../content/treatments.json';
+import Button from './ui/Button.astro';
+import { asset } from '../lib/image';
+
+const count = tp.pages.length;
+---
+<dialog class="tpd" aria-labelledby="tp-title-0" data-lenis-prevent data-tp>
+  <div class="tpd__bar">
+    <button class="tpd__back" type="button" data-tp-close>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M15 9.5H3M7.5 14L3 9.5L7.5 5" stroke="currentColor" stroke-width="1.125" stroke-linecap="round" /></svg>
+      {tp.back}
+    </button>
+    <p class="tpd__crumb">{tp.crumb} / <span data-tp-crumb>{tr.items[0].name}</span></p>
+    <Button label={tp.book} href="#book" variant="outline" data-t="0" data-jump data-tp-book />
+  </div>
+
+  {tp.pages.map((p, i) => (
+    <article class="tp" aria-labelledby={`tp-title-${i}`} data-photos={p.photos.length} hidden data-page>
+      <div class="tp__text">
+        <h2 class="tp__title" id={`tp-title-${i}`}>{p.title.map((line, k) => <span style={`--i:${k}`}><span>{line}</span></span>)}</h2>
+        <p class="tp__lead">{p.lead}</p>
+        <div class="tp__facts">
+          <h3>{tp.details}</h3>
+          <dl>{p.rows.map(([k, v], r) => <div class:list={{ 'is-price': r === p.rows.length - 1 }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          <p>{p.about}</p>
+          <Button label={p.cta} href="#book" data-t={i} data-jump />
+        </div>
+      </div>
+      <div class="tp__media">
+        {p.photos.map((ph) => (
+          <Image class="tp__photo" style={ph.focus && `object-position:${ph.focus}`} src={asset(ph.src)} alt={ph.alt}
+            widths={[700, 1400]} sizes="(min-width: 1024px) 50vw, 100vw" loading="lazy" />
+        ))}
+      </div>
+    </article>
+  ))}
+</dialog>
+
+<script>
+  import { lenis } from '../scripts/gsap';
+  import tr from '../content/treatments.json';
+
+  const dlg = document.querySelector<HTMLDialogElement>('[data-tp]')!;
+  const pages = [...dlg.querySelectorAll<HTMLElement>('[data-page]')];
+  const crumb = dlg.querySelector('[data-tp-crumb]')!;
+  const book = dlg.querySelector<HTMLElement>('[data-tp-book]')!;
+  const FADE = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
+  let opener: HTMLElement | null = null;
+
+  function open(i: number) {
+    opener = document.activeElement as HTMLElement;
+    pages.forEach((p, k) => (p.hidden = k !== i));
+    crumb.textContent = tr.items[i].name;
+    book.dataset.t = String(i);
+    dlg.setAttribute('aria-labelledby', `tp-title-${i}`);
+    dlg.classList.remove('is-shown');
+    if (!dlg.open) { dlg.showModal(); lenis?.stop(); }
+    dlg.scrollTop = 0;
+    (dlg.querySelector('[data-tp-close]') as HTMLElement).focus({ preventScroll: true });
+    requestAnimationFrame(() => requestAnimationFrame(() => dlg.classList.add('is-shown')));
+  }
+
+  function close(instant = false) {
+    if (!dlg.open || dlg.classList.contains('is-closing')) return;
+    lenis?.start();
+    const done = () => { dlg.classList.remove('is-closing', 'is-shown'); dlg.close(); opener?.focus({ preventScroll: true }); };
+    if (instant || !FADE) return done();
+    dlg.classList.add('is-closing');
+    setTimeout(done, FADE);
+  }
+
+  addEventListener('show-treatment', (e) => open((e as CustomEvent<number>).detail));
+  dlg.querySelector('[data-tp-close]')!.addEventListener('click', () => close());
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+  // a Book link: shut at once so the form underneath is what shows (Book.astro then picks the treatment and jumps there)
+  dlg.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a[href="#book"]')) { opener = null; close(true); } });
+</script>
+
+<style>
+  .tpd {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0 0 var(--space-64);
+    border: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-base-white);
+    color: var(--color-text-espresso);
+    font-family: var(--font-text);
+    opacity: 0;
+    transition: opacity 350ms var(--ease-out);
+  }
+  .tpd.is-shown { opacity: 1; }
+  .tpd.is-closing { opacity: 0; }
+  .tpd::backdrop { background: transparent; }
+
+  /* ---- top bar: frosted white, stays while the page scrolls ---- */
+  .tpd__bar {
+    position: sticky;
+    top: var(--space-12);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--tp-bar-height);
+    margin: var(--space-12) var(--space-12) 0;
+    padding: 0 var(--space-8) 0 var(--space-16);
+    border: 1px solid var(--color-base-sand);
+    border-radius: var(--radius-md);
+    background: var(--color-overlay-white-90);
+    backdrop-filter: blur(var(--space-16));
+    box-shadow: var(--shadow-header);
+  }
+  .tpd__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-12);
+    min-height: var(--space-48);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: var(--weight-medium) var(--size-body-m) / var(--line-body-m) var(--font-text);
+    cursor: pointer;
+  }
+  .tpd__back svg { transition: transform var(--duration-fast) var(--ease-out); }
+  .tpd__back:hover svg { transform: translateX(calc(var(--space-4) * -1)); }
+  .tpd__crumb { display: none; margin: 0; color: var(--color-text-cocoa); font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text); }
+  .tpd__bar :global(.btn) { min-height: var(--space-40); padding: 0 var(--space-16); }
+
+  /* ---- phones: collage on top, then the text ---- */
+  .tp { display: flex; flex-direction: column; }
+  .tp[hidden] { display: none !important; }
+  .tp__media {
+    order: -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: var(--tp-photo-height) var(--tp-photo-small);
+    gap: var(--space-12);
+    margin: var(--space-12) var(--space-12) 0;
+  }
+  .tp__photo { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 50% 35%; border-radius: var(--radius-md); display: block; }
+  .tp__photo:first-child { grid-column: 1 / -1; }
+  .tp[data-photos="2"] .tp__photo:nth-child(2) { grid-column: 1 / -1; }   /* two photos: the second one runs full width */
+  .tp[data-photos="1"] .tp__media { grid-template-rows: var(--tp-hero-height); }
+
+  .tp__text { padding: var(--space-32) var(--space-24) 0; }
+  .tp__title { margin: 0; font: var(--weight-regular) var(--size-display) / var(--line-display) var(--font-display); }
+  .tp__title > span { display: block; overflow: clip; padding-bottom: 0.12em; margin-bottom: -0.12em; }   /* the "g" and "y" tails stay */
+  .tp__title > span > span { display: block; transform: translateY(105%); transition: transform var(--duration-soft) var(--ease-out); transition-delay: calc(150ms + var(--i) * 90ms); }
+  .tp__lead { margin: var(--space-16) 0 0; max-width: var(--tp-lead-width); color: var(--color-text-cocoa); font: var(--weight-light) var(--size-body-l) / var(--line-body-l) var(--font-text); }
+
+  .tp__facts { padding-top: var(--space-40); }
+  .tp__facts h3 { margin: 0 0 var(--space-8); font: var(--weight-medium) var(--size-body-m) / var(--line-body-m) var(--font-text); }
+  .tp__facts dl { margin: 0; }
+  .tp__facts dl > div { display: grid; grid-template-columns: var(--tp-term-width) 1fr; padding: var(--space-12) 0; border-top: 1px solid var(--color-base-sand); font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text); }
+  .tp__facts dt { color: var(--color-text-cocoa); font-weight: var(--weight-light); }
+  .tp__facts dd { margin: 0; }
+  .tp__facts .is-price dt, .tp__facts .is-price dd { color: var(--color-text-espresso); font-weight: var(--weight-semibold); }
+  .tp__facts > p { margin: var(--space-24) 0; color: var(--color-text-cocoa); font: var(--weight-light) var(--size-body-l) / var(--line-body-relaxed) var(--font-text); }
+
+  /* text arrives once the page has faded in */
+  .tp__lead, .tp__facts { opacity: 0; transform: translateY(var(--space-12)); transition: opacity 600ms var(--ease-out) 300ms, transform var(--duration-soft) var(--ease-out) 300ms; }
+  .tpd.is-shown .tp__title > span > span, .tpd.is-shown .tp__lead, .tpd.is-shown .tp__facts { transform: none; opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .tpd, .tp__title > span > span, .tp__lead, .tp__facts { transition: none; }
+  }
+
+  /* ---- desktop: text left, collage right, stretched to the text's height ---- */
+  @media (min-width: 1024px) {
+    .tpd__bar { top: var(--space-16); margin: var(--space-16) var(--space-24) 0; padding: 0 var(--space-12) 0 var(--space-24); }
+    .tpd__crumb { display: block; position: absolute; left: 50%; transform: translateX(-50%); }
+    .tpd__bar :global(.btn) { min-height: calc(var(--space-40) + var(--space-4)); padding: 0 var(--space-24); }
+
+    .tp {
+      display: grid;
+      grid-template-columns: var(--space-64) min(var(--tp-facts-width), 39vw) min(var(--tp-col-gap), 6.67vw) minmax(0, 1fr) var(--space-24);
+      padding-top: var(--space-24);
+    }
+    .tp__text { grid-column: 2; padding: var(--space-24) 0 0; }
+    .tp__media { order: 0; grid-column: 4; margin: 0; gap: var(--space-16); grid-template-rows: 2fr 1fr; height: 0; min-height: 100%; }   /* the text sets the height, photos only fill it */
+    .tp[data-photos="1"] .tp__media { grid-template-rows: 1fr; }
+    .tp__lead { margin-top: var(--space-24); }
+    .tp__facts { padding-top: var(--space-48); }
+  }
+</style>

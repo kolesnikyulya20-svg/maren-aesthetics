@@ -1,0 +1,784 @@
+---
+// Figma "Desktop / 18–33 Book a visit". Mobile: no pin; the entrance photo, then the choice, then the form, one under another.
+// Pinned stage (prototype): the clinic entrance narrows to the right, "How would you like to start?" comes in,
+// then the three-step form takes its place. The picked nurse's portrait wipes up on the right.
+// Every "Book" link on the page (href="#book") lands on the form; "Book with Claire" picks Claire, a treatment page's Book picks its treatment (data-t).
+import { Image, getImage } from 'astro:assets';
+import book from '../../content/book.json';
+import { asset } from '../../lib/image';
+
+// avatar URLs for the nurse picker, which the script draws
+const avatars: Record<string, string> = {};
+for (const n of book.nurses) if (n.avatar) avatars[n.id] = (await getImage({ src: asset(n.avatar), width: 112 })).src;
+const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>';
+---
+<section class="bk" id="book" aria-labelledby="bk-title" data-bk data-avatars={JSON.stringify(avatars)}>
+  <div class="bk__pin" data-pin>
+    <div class="bk__stage">
+      <div class="bk__frame" data-frame>
+        <Image class="bk__photo" src={asset(book.photo.src)} alt={book.photo.alt} widths={[1400, 2400]} sizes="100vw" />
+        <div class="bk__sign" aria-hidden="true">
+          <svg width="76" height="76" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="5" /><path d="M14 68 C30 68 40 47 58 51 C75 55 85 74 106 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" /><circle cx="98" cy="22" r="11" fill="currentColor" /></svg>
+          <div><b>{book.sign.word}</b><small>{book.sign.small}</small></div>
+        </div>
+        {book.nurses.map((n) => (
+          <Image class="bk__nurse" src={asset(n.photo)} alt={n.alt} widths={[900, 1400, 1800]} sizes="712px" style={`object-position:${n.photoPos}`} data-nurse={n.id} />
+        ))}
+        <div class="bk__shade" data-shade></div>
+      </div>
+
+      <div class="bk__title" data-title>
+        <h2 id="bk-title">{book.title}</h2>
+        <p>{book.address}</p>
+      </div>
+
+      <div class="bk__left">
+        <div class="bk__choice" data-choice>
+          <p class="bk__eyebrow">{book.choice.eyebrow}</p>
+          <h3>{book.choice.title}</h3>
+          {book.choice.options.map((o) => (
+            <button class="bk__opt" type="button" data-path={o.path}>
+              <b>{o.title}</b><span>{o.text}</span><em>{o.meta}</em><i set:html={arrow} />
+            </button>
+          ))}
+          <p class="bk__note">{book.choice.note}</p>
+        </div>
+
+        <form class="bk__form" novalidate data-form>
+          <div class="bk__seg" role="group" aria-label={book.segment.label}>
+            <button type="button" data-path="consult">{book.segment.consult}</button>
+            <button type="button" data-path="treat">{book.segment.treat}</button>
+          </div>
+          <ol class="bk__steps" data-steps>{book.steps.map((s) => <li>{s}</li>)}</ol>
+          <p class="bk__status" data-status></p>   <!-- phones: what is being booked, right under the steps (desktop keeps it by the button) -->
+          <div class="bk__body" aria-live="polite" data-body data-lenis-prevent></div>
+          <div class="bk__foot" data-foot></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { ScrollTrigger, lenis, reducedMotion, glide, rise } from '../../scripts/gsap';
+  import book from '../../content/book.json';
+
+  const sec = document.querySelector<HTMLElement>('[data-bk]')!;
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => sec.querySelector<T>(s)!;
+  const pin = $('[data-pin]'), frame = $('[data-frame]'), shade = $('[data-shade]'), title = $('[data-title]');
+  const choice = $('[data-choice]'), form = $<HTMLFormElement>('[data-form]'), body = $('[data-body]'), foot = $('[data-foot]'), status = $('[data-status]');
+  const steps = [...$('[data-steps]').children] as HTMLElement[];
+  const seg = [...form.querySelectorAll<HTMLButtonElement>('.bk__seg button')];
+  const portraits = [...sec.querySelectorAll<HTMLElement>('[data-nurse]')];
+  const AV: Record<string, string> = JSON.parse(sec.dataset.avatars!);
+  const T = book.text;
+  const fill = (s: string, v: Record<string, string | number> = {}) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
+  const clamp = (t: number) => Math.max(0, Math.min(1, t)), ease = (t: number) => t * t * (3 - 2 * t);
+
+  // ---------- the brass sign belongs to the wall in the photo ----------
+  // Placed for the 1392×852 frame in Figma; on any other frame the photo is cropped and scaled differently
+  // (object-fit: cover, object-position 62% 0%: anchored to the top so the sign is never cut off on wide windows),
+  // so the sign follows the photo instead of fixed px.
+  const photo = $<HTMLImageElement>('.bk__photo'), sign = $('.bk__sign');
+  const REF = { w: 1392, h: 852, x: 940, y: 28 }, POS = { x: 0.62, y: 0 };
+  function placeSign() {
+    const ratio = (photo.naturalHeight || +photo.getAttribute('height')!) / (photo.naturalWidth || +photo.getAttribute('width')!);
+    const cover = (w: number, h: number) => { const s = Math.max(w, h / ratio); return { s, ox: (w - s) * POS.x, oy: (h - s * ratio) * POS.y }; };
+    const r = cover(REF.w, REF.h), c = cover(frame.clientWidth, frame.clientHeight);
+    sign.style.left = `${c.ox + ((REF.x - r.ox) / r.s) * c.s}px`;
+    sign.style.top = `${c.oy + ((REF.y - r.oy) / r.s) * c.s}px`;
+    sign.style.setProperty('--sign-scale', String(c.s / r.s));
+  }
+  if (matchMedia('(min-width: 1024px)').matches) {   // mobile: the sign sits centred at the top of the band (CSS)
+    new ResizeObserver(placeSign).observe(frame);
+    photo.addEventListener('load', placeSign);
+  }
+
+  // ---------- pinned stage, scroll lengths in px as in the prototype ----------
+  const A = 700, B0 = 820, B = 460, HOLD = 520;
+  const BAND = parseFloat(getComputedStyle(sec).getPropertyValue('--m-book-band'));
+  const motion = !reducedMotion;
+  const desktop = matchMedia('(min-width: 1024px)').matches;
+  sec.style.setProperty('--bk-scroll', `${B0 + B + HOLD}px`);
+  let img2Clip = 'inset(0 0 0 0)';   // how much of the right-hand portrait shows (it leaves with the stage when scrolling back)
+
+  function stage(px: number) {
+    const a = ease(clamp(px / A)), b = ease(clamp((px - B0) / B));
+    frame.style.clipPath = desktop ? `inset(0 0 0 ${a * 680}px round 16px)`
+      : `inset(0 0 ${a * (frame.offsetHeight - BAND)}px 0 round 16px)`;   // mobile: the photo folds up into a band on top
+    shade.style.opacity = title.style.opacity = String(1 - clamp(a * 2.2));
+    title.style.transform = desktop ? `translateX(${-a * 120}px)` : `translateY(${a * 60}px)`;
+    const c = clamp((a - 0.55) / 0.4);
+    const out = clamp(b / 0.45), inn = clamp((b - 0.45) / 0.55);   // the choice leaves first, then the form comes in: never both at once
+    choice.style.opacity = String(c * (1 - out));
+    choice.style.transform = `translateY(${(1 - c) * 40 - out * 60}px)`;
+    choice.classList.toggle('is-live', c > 0.6 && b < 0.4);
+    form.style.opacity = String(inn);
+    form.style.transform = `translateY(${(1 - inn) * 60}px)`;
+    form.classList.toggle('is-live', b > 0.5);
+    if (!desktop) {   // phones: as the form comes in, the photo band slides up out of view and the form takes the whole screen
+      frame.style.transform = `translateY(${-b * (BAND + 24)}px)`;
+      sec.style.setProperty('--bk-up', String(b));
+    }
+    img2Clip = `inset(${(1 - b) * 100}% 0 0 0)`;
+    frame.style.setProperty('--bk-portrait', img2Clip);
+  }
+  if (motion) {
+    const draw = glide(stage);
+    ScrollTrigger.create({ trigger: pin, start: 'top top', end: 'bottom bottom', onUpdate: (st) => draw(st.progress * (B0 + B + HOLD)), onRefresh: (st) => draw(st.progress * (B0 + B + HOLD), true) });
+    // phones: a touch scroll can stop half way through a change, leaving the form see-through; finish the nearer state
+    if (!desktop) ScrollTrigger.addEventListener('scrollEnd', () => {
+      const px = -pin.getBoundingClientRect().top;
+      const to = px > 0 && px < A ? (px < A / 2 ? 0 : A) : px > B0 && px < B0 + B ? (px < B0 + B / 2 ? B0 : B0 + B + 40) : null;
+      if (to === null) return;
+      const top = pin.getBoundingClientRect().top + scrollY + to;
+      lenis ? lenis.scrollTo(top) : scrollTo({ top, behavior: 'smooth' });
+    });
+  }
+  const toForm = (jump = false) => {   // jump: straight there (from a treatment page closing over the page)
+    const top = motion ? pin.getBoundingClientRect().top + scrollY + B0 + B + 40
+      : form.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-offset'));
+    lenis ? lenis.scrollTo(top, { immediate: jump }) : scrollTo({ top, behavior: jump ? 'instant' : 'smooth' });
+  };
+
+  // ---------- data ----------
+  type Nurse = (typeof book.nurses)[number] & { does?: number[]; freeFrom?: number; away?: boolean };
+  const TR = book.treatments, NS = book.nurses as Nurse[], SC = book.schedule;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const DAYS = [...Array(SC.days)].map((_, i) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + i));
+  const AWAY_UNTIL = new Date(today.getFullYear(), today.getMonth(), today.getDate() + SC.awayUntilDay);
+  const dayName = (d: Date) => `${SC.weekdays[d.getDay()]}, ${d.getDate()} ${SC.months[d.getMonth()]}`;
+  const nurse = (id: string) => NS.find((x) => x.id === id)!;
+
+  type State = {
+    path: 'consult' | 'treat'; t: number | null; nurse: string; day: number | null; time: string | null; who: Nurse | null;
+    step: number; wait: boolean; vals: Record<string, string>; err: Record<string, boolean> | null;
+    loading?: boolean; sending?: boolean; taken?: string | null; takenAt?: [number, string]; failed?: boolean; failedOnce?: boolean;
+  };
+  const S: State = { path: 'consult', t: null, nurse: 'any', day: null, time: null, who: null, step: 1, wait: false, vals: {}, err: null };
+
+  const canDo = (n: Nurse, t: number | null) => n.id === 'any' || S.path === 'consult' || t == null || !!n.does?.includes(t);
+  const team = () => NS.slice(1).filter((n) => !n.away && canDo(n, S.t));
+  function slotsOf(n: Nurse, i: number) {   // which times one nurse has free on day i (stable pseudo-random, as in the prototype)
+    if (DAYS[i].getDay() === 0 || i === SC.fullDay || n.away || i < (n.freeFrom || 0)) return [];
+    const k = NS.indexOf(n);
+    return SC.times.filter((_, j) => (k * 31 + i * 7 + j * 13) % 5 > 1);
+  }
+  const GONE = new Set<string>();   // 'day|time' slots someone else took while this visitor was booking
+  function slotsRaw(i: number): [string, Nurse][] {
+    const n = nurse(S.nurse);
+    if (n.id !== 'any') return slotsOf(n, i).map((t) => [t, n]);
+    const out: [string, Nurse][] = [];
+    SC.times.forEach((t) => { const who = team().find((m) => slotsOf(m, i).includes(t)); if (who) out.push([t, who]); });
+    return out;
+  }
+  const slots = (i: number) => slotsRaw(i).filter(([t]) => !GONE.has(i + '|' + t));
+  const nextFree = (i: number) => { for (let j = i + 1; j < DAYS.length; j++) if (slots(j).length) return j; return -1; };
+
+  const what = () => S.path === 'consult' ? (S.t != null ? fill(T.consultAbout, { t: TR[S.t].name }) : T.consultWhat) : (S.t != null ? TR[S.t].name : T.chooseTreatment);
+  const price = () => S.path === 'consult' ? T.consultPrice : (S.t != null ? fill(T.treatPrice, { price: TR[S.t].price, min: TR[S.t].min }) : '');
+  const nurseName = () => (S.who || nurse(S.nurse)).full;
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const ARW = '<i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></i>';
+  const btn = (label: string, attrs: string, dark = false) => `<button type="button" class="bk-btn${dark ? ' dark' : ''}" ${attrs}>${label}</button>`;
+  const empty = (t: string, p: string, row: string) => `<div class="bk-empty"><b>${t}</b><p>${p}</p><div class="row">${row}</div></div>`;
+  const av = (n: Nurse) => n.id === 'any' ? '<span class="any" aria-hidden="true">✦</span>' : `<img src="${AV[n.id]}" alt="">`;
+
+  // ---------- the picked nurse's portrait wipes up on the right ----------
+  let shown = 'any';
+  portraits.forEach((p) => (p.hidden = p.dataset.nurse !== 'any'));
+  function showNurse(id: string) {
+    if (id === shown) return;
+    const under = portraits.filter((p) => !p.hidden && p.dataset.nurse !== id);
+    const im = portraits.find((p) => p.dataset.nurse === id)!;
+    shown = id;
+    im.hidden = false;
+    frame.appendChild(im); frame.appendChild(shade);   // on top of the others, under the shade
+    const done = () => under.forEach((p) => (p.hidden = true));
+    if (reducedMotion) return done();
+    im.animate([{ clipPath: 'inset(100% 0 0 0)', transform: 'scale(1.08)' }, { clipPath: 'inset(0 0 0 0)', transform: 'scale(1)' }],
+      { duration: 900, easing: 'cubic-bezier(.2,.7,.2,1)' }).onfinish = done;
+  }
+
+  // ---------- render ----------
+  function render(dir = 0) {
+    if (dir && !motion && form.getBoundingClientRect().top < 0) toForm();   // mobile: a new step starts at the top of the form, not where Next was
+    showNurse(S.nurse);
+    seg.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.path === S.path)));
+    steps.forEach((li, k) => {
+      li.removeAttribute('aria-current');
+      if (k + 1 === S.step) li.setAttribute('aria-current', 'step');
+      li.classList.toggle('done', k + 1 < S.step);
+    });
+    let h = '', ok = true, hint = '', next = T.next;
+
+
+    if (S.step === 1) {
+      h += S.path === 'consult'
+        ? `<h4>${T.topicTitle} <small>${T.optional}</small></h4><div class="bk-chips">${[T.notSure, ...TR.map((t) => t.name)].map((t, k) => `<button type="button" class="bk-chip" data-t="${k - 1}" aria-pressed="${(S.t ?? -1) === k - 1}">${t}</button>`).join('')}</div>`
+        : `<h4>${T.treatTitle}</h4><div class="bk-trs">${TR.map((t, k) => `<button type="button" class="bk-tr" data-t="${k}" aria-pressed="${S.t === k}">${t.name}<small>${t.price}</small></button>`).join('')}</div>`;
+      h += `<h4>${T.whoTitle}</h4><div class="bk-ns">${NS.map((n) => {
+        const off = !canDo(n, S.t), tn = S.t != null ? TR[S.t].name : '';
+        return `<button type="button" class="bk-n" data-n="${n.id}" aria-pressed="${S.nurse === n.id}" ${off ? `disabled title="${fill(T.doesnt, { n: n.name, t: tn })}"` : ''}>${av(n)}${n.name}<small>${off ? fill(T.notFor, { t: tn }) : n.role}</small></button>`;
+      }).join('')}</div>`;
+      if (S.path === 'treat' && S.t == null) { ok = false; hint = T.hintTreatment; }
+    }
+
+    if (S.step === 2) {
+      const n = nurse(S.nurse);
+      const only = NS.filter((m) => m.id !== 'any' && canDo(m, S.t));   // who does this treatment at all
+      if (n.id === 'any' && !team().length) {   // nobody free does it: only Dr. Wong does Morpheus8, and she is away
+        const many = only.length > 1;
+        h = `<h4>${T.dayTimeTitle}</h4>` + empty(fill(T.nobodyTitle, { t: TR[S.t!].name }),
+          fill(T.nobodyText, { who: only.map((m) => m.full).join(' and '), does: many ? 'do' : 'does', t: TR[S.t!].name, they: many ? 'they are' : 'she is', date: dayName(AWAY_UNTIL) }),
+          btn(T.nobodyWait, 'data-act="waitfor"', true) + btn(T.nobodyConsult, 'data-act="consult"'));
+        ok = false; hint = T.hintNobody;
+      } else if (n.away) {
+        h = `<h4>${T.dayTimeTitle}</h4>` + empty(T.awayTitle, fill(T.awayText, { date: dayName(AWAY_UNTIL) }),
+          btn(T.awayAny, 'data-act="any"', true) + btn(T.awayWait, 'data-act="wait"'));
+        ok = false; hint = T.hintAway;
+      } else {
+        h = `<h4>${T.pickDay} <small>${n.id === 'any' ? T.anyNurse : fill(T.withNurse, { n: n.name })}</small></h4><div class="bk-days">${DAYS.map((d, i) => {
+          const closed = d.getDay() === 0, full = !closed && !slots(i).length;
+          return `<button type="button" class="bk-day${full ? ' full' : ''}" data-d="${i}" aria-pressed="${S.day === i}" ${closed ? 'disabled' : ''} aria-label="${dayName(d)}${closed ? T.dayClosed : full ? T.dayFull : ''}">${closed ? T.closed : SC.weekdays[d.getDay()]}<b>${d.getDate()}</b></button>`;
+        }).join('')}</div>`;
+        const first = DAYS.findIndex((_, i) => slots(i).length);
+        if (S.day == null && n.id !== 'any' && first >= 6) {   // a whole week with nothing free: say so up front
+          h += empty(fill(T.bookedUntilTitle, { n: n.name, date: dayName(DAYS[first]) }),
+            fill(T.bookedUntilText, { n: n.name, span: first > 7 ? T.twoWeeks : T.week }),
+            btn(fill(T.bookDay, { date: dayName(DAYS[first]) }), `data-act="next" data-d="${first}"`, true) + btn(T.anySooner, 'data-act="any"'));
+        } else if (S.day == null) {
+          h += `<p class="bk-hint">${T.dayHint}</p>`;
+        } else {
+          const ts = slots(S.day);
+          if (S.loading) {
+            h += `<h4>${T.pickTime} <small>${dayName(DAYS[S.day])}</small></h4><div class="bk-times" aria-busy="true" aria-label="${T.loadingTimes}">${'<span class="bk-time bk-sk"></span>'.repeat(4)}</div>`;
+          } else if (!ts.length) {
+            const j = nextFree(S.day);
+            h += empty(fill(T.fullOnTitle, { date: dayName(DAYS[S.day]) }), n.id === 'any' ? T.fullOnAny : fill(T.fullOnNurse, { n: n.name }),
+              (j > -1 ? btn(fill(T.nextAvailable, { date: dayName(DAYS[j]) }), `data-act="next" data-d="${j}"`, true) : '') + (n.id !== 'any' ? btn(T.anyNurseBtn, 'data-act="any"') : ''));
+          } else {
+            h += `<h4>${T.pickTime} <small>${dayName(DAYS[S.day])}</small></h4><div class="bk-times">${ts.map(([t]) => `<button type="button" class="bk-time" data-time="${t}" aria-pressed="${S.time === t}">${t}</button>`).join('')}</div>`;
+          }
+        }
+        if (S.time == null) { ok = false; hint = T.hintDayTime; }
+      }
+    }
+
+    if (S.step === 3) {
+      const f = (k: string, l: string, type: string, msg: string, wide = false) =>
+        `<label class="bk-f${wide ? ' wide' : ''}${S.err?.[k] ? ' err' : ''}">${l}${type === 'area'
+          ? `<textarea name="${k}">${esc(S.vals[k] || '')}</textarea>`
+          : `<input name="${k}" type="${type}" value="${esc(S.vals[k] || '')}" autocomplete="${k === 'name' ? 'name' : k === 'phone' ? 'tel' : 'email'}" ${S.err?.[k] ? 'aria-invalid="true"' : ''}>`}<span class="msg">${msg}</span></label>`;
+      const when = S.time ? `<b>${fill(T.sumWhen, { date: dayName(DAYS[S.day!]), time: S.time })}</b> ${fill(T.sumWith, { n: nurseName() })}` : `<b>${T.sumNewTime}</b>`;
+      h = `<h4>${S.wait ? T.waitTitle : T.detailsTitle}</h4>${alertHTML()}<div class="bk-fields">${f('name', T.fieldName, 'text', T.errName, true)}${f('phone', T.fieldPhone, 'tel', T.errPhone)}${f('email', T.fieldEmail, 'email', T.errEmail)}${f('note', T.fieldNote, 'area', '', true)}</div>
+        <div class="bk-sum">${S.wait ? `<b>${T.sumWait}</b>` : when}<br>${what()} · ${price()}</div>`;
+      next = S.wait ? T.joinWaitlist : T.confirm;
+      if (!S.wait && !S.time) { ok = false; hint = T.hintTime; }
+    }
+
+    body.innerHTML = h;
+    const summary = `<b>${what()}</b>${price()}${hint ? ` · <span class="bk-hint">${hint}</span>` : ''}`;
+    status.innerHTML = [`<b>${what()}</b>`, price(), hint && `<span class="bk-hint">${hint}</span>`].filter(Boolean).join(' · ');   // phones: one line, no empty parts
+    foot.innerHTML = `<p>${summary}</p>`
+      + (S.step > 1 || (!desktop && motion) ? `<button type="button" class="bk-back" data-act="back">${T.back}</button>` : '')   // phones: Back on step 1 returns to the choice
+      + (S.sending
+        ? `<button type="button" class="bk-next" disabled aria-busy="true">${T.confirming}<i><span class="spin"></span></i></button>`
+        : `<button type="${S.step === 3 ? 'submit' : 'button'}" class="bk-next" data-act="fwd" ${ok ? '' : 'disabled'}>${next}${ARW}</button>`);
+    if (dir && !reducedMotion) body.animate([{ opacity: 0, transform: `translateX(${dir * 28}px)` }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  }
+
+  function alertHTML() {
+    if (S.taken) {   // the slot went while they were typing: details stay, closest times one click away
+      const mins = (t: string) => { const [h, m] = t.split(':'); return +h * 60 + +m; };
+      const at = S.takenAt![0] * 1440 + mins(S.takenAt![1]);
+      const abs = ([j, t]: [number, string]) => j * 1440 + mins(t);
+      const alts = DAYS.flatMap((_, j) => slots(j).map(([t]) => [j, t] as [number, string]))
+        .sort((a, b) => Math.abs(abs(a) - at) - Math.abs(abs(b) - at)).slice(0, 3).sort((a, b) => abs(a) - abs(b));   // the 3 times nearest the lost one, in order
+      const withN = S.nurse !== 'any' ? fill(T.takenWith, { n: nurse(S.nurse).name }) : '';
+      return `<div class="bk-alert" role="alert"><b>${fill(T.takenTitle, { when: S.taken })}</b><p>${fill(T.takenText, { with: withN })}</p><div class="row">${alts.map(([j, t]) =>
+        btn(`${j === S.day ? T.sameDay : SC.weekdays[DAYS[j].getDay()] + ' ' + DAYS[j].getDate()} · ${t}`, `data-act="alt" data-d="${j}" data-time="${t}"`)).join('')}${btn(T.allTimes, 'data-act="back"')}</div></div>`;
+    }
+    if (S.failed) return `<div class="bk-alert" role="alert"><b>${T.failTitle}</b><p>${T.failText}</p><div class="row"><button type="submit" class="bk-btn dark">${T.tryAgain}</button><a class="bk-btn" href="${T.callHref}">${T.call}</a></div></div>`;
+    return '';
+  }
+
+  // ---------- events ----------
+  const keep = () => body.querySelectorAll<HTMLInputElement>('input,textarea').forEach((el) => (S.vals[el.name] = el.value.trim()));
+  function setPath(p: State['path']) {
+    S.path = p;
+    if (!canDo(nurse(S.nurse), S.t)) S.nurse = 'any';
+    S.step = 1; S.day = S.time = null; S.wait = false;
+    render();
+  }
+  function loadTimes() {   // free times arrive after a short wait: placeholders meanwhile
+    S.loading = true; render();
+    clearTimeout(loadTimer);
+    loadTimer = setTimeout(() => { S.loading = false; render(); }, 650);
+  }
+  let loadTimer: ReturnType<typeof setTimeout>;
+
+  seg.forEach((b) => (b.onclick = () => setPath(b.dataset.path as State['path'])));
+  choice.querySelectorAll<HTMLElement>('[data-path]').forEach((b) => (b.onclick = () => { setPath(b.dataset.path as State['path']); toForm(); }));
+
+  form.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    if (!b || b.disabled || b.closest('.bk__seg')) return;
+    const d = b.dataset;
+    if (d.t != null) {   // consultation: a second click (or "Not sure yet") clears the topic
+      const t = +d.t;
+      S.t = t < 0 || (S.path === 'consult' && S.t === t) ? null : t;
+      if (!canDo(nurse(S.nurse), S.t)) S.nurse = 'any';
+      S.day = S.time = null;
+      return render();
+    }
+    if (d.n) { S.nurse = d.n; S.day = S.time = null; return render(); }
+    if (d.act === 'alt') { S.day = +d.d!; S.time = d.time!; S.who = slots(S.day).find((x) => x[0] === S.time)![1]; S.taken = null; return render(); }
+    if (d.time) { S.time = d.time; S.who = slots(S.day!).find((x) => x[0] === S.time)![1]; return render(); }
+    if (d.d != null && !d.act) { S.day = +d.d; S.time = null; return loadTimes(); }
+    switch (d.act) {
+      case 'next': S.day = +d.d!; S.time = null; loadTimes(); break;
+      case 'any': S.nurse = 'any'; S.day = S.time = null; render(); break;
+      case 'wait': S.wait = true; S.step = 3; render(1); break;
+      case 'waitfor': S.nurse = 'wong'; S.wait = true; S.step = 3; render(1); break;
+      case 'consult': setPath('consult'); break;
+      case 'back':
+        if (S.step === 1) { const top = pin.getBoundingClientRect().top + scrollY + B0; lenis ? lenis.scrollTo(top) : scrollTo({ top, behavior: 'smooth' }); break; }   // phones: back to "How would you like to start?"
+        keep(); S.err = null; S.taken = null; S.failed = false; if (S.wait) { S.wait = false; S.step = 2; } else S.step--; render(-1); break;
+      case 'fwd': if (S.step < 3) { S.step++; render(1); } break;
+    }
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault(); keep();
+    const v = S.vals;
+    S.err = { name: !v.name, phone: (v.phone || '').replace(/\D/g, '').length < 10, email: !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email || '') };
+    if (Object.values(S.err).some(Boolean)) { render(); body.querySelector<HTMLElement>('.err input')?.focus(); return; }
+    S.err = null; S.taken = null; S.failed = false; S.sending = true; render();
+    setTimeout(() => {   // demo outcomes (prototype): 17:30 is always taken by someone else; 16:00 fails once, then goes through
+      S.sending = false;
+      if (!S.wait && S.time === '17:30') { GONE.add(S.day + '|' + S.time); S.takenAt = [S.day!, S.time]; S.taken = fill(T.takenWhen, { date: dayName(DAYS[S.day!]), time: S.time }); S.time = null; render(); return; }
+      if (!S.wait && S.time === '16:00' && !S.failedOnce) { S.failedOnce = true; S.failed = true; render(); return; }
+      // the visit is booked: the thank-you page shows it (prototype: no server, so it travels in sessionStorage)
+      const d = DAYS[S.day ?? 0], who = S.wait ? nurse('wong') : (S.who || nurse(S.nurse));
+      sessionStorage.setItem('maren-visit', JSON.stringify({
+        wait: S.wait, path: S.path, what: what(), price: price(), min: S.path === 'consult' ? 30 : TR[S.t!].min,
+        date: S.wait ? null : `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, time: S.wait ? null : S.time,
+        nurse: who.id, nurseFull: who.full, phone: v.phone,
+      }));
+      location.href = T.thankYouHref;
+    }, 1400);
+  });
+
+  render();
+
+  // ---------- every "Book" link on the page lands here ----------
+  document.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href="#book"]');
+    if (!a) return;
+    e.preventDefault();
+    const t = a.dataset.t;   // a treatment page's Book: its treatment is already picked
+    Object.assign(S, { path: 'consult', t: t ? Number(t) : null, nurse: a.closest('#claire') ? 'claire' : 'any', day: null, time: null, who: null, step: 1, wait: false, err: null });
+    render(); toForm(true);   // straight there, no race through the page
+  });
+</script>
+
+<style is:global>
+  /* the form body is drawn by the script, so these rules are global, all under .bk */
+  .bk { position: relative; background: var(--color-base-white); color: var(--color-text-espresso); }
+
+    .bk__pin { height: calc(100vh + var(--bk-scroll)); }
+    .bk__stage { position: sticky; top: 0; height: 100vh; overflow: clip; }
+
+    .bk__frame {
+      position: absolute;
+      inset: var(--space-24);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--color-text-espresso);
+    }
+    .bk__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 0%; }
+    /* only the right part of the frame is ever visible behind the form, so the portraits are framed for it */
+    .bk__nurse {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--book-narrow);
+      width: calc(100% - var(--book-narrow));
+      height: 100%;
+      object-fit: cover;
+      clip-path: var(--bk-portrait, inset(100% 0 0 0));
+    }
+    .bk__shade { position: absolute; inset: 0; background: var(--color-overlay-espresso-28); pointer-events: none; }
+
+    /* brass letters on the travertine above the door */
+    .bk__sign {
+      position: absolute;
+      left: var(--book-sign-left);
+      top: var(--space-28);
+      display: flex;
+      align-items: center;
+      gap: var(--space-24);
+      transform: translateX(-50%) scale(var(--sign-scale, 1));
+      transform-origin: top center;
+      color: var(--color-accent-caramel);
+      filter: var(--shadow-sign);
+    }
+    .bk__sign b {
+      display: block;
+      margin-right: calc(-1 * var(--tracking-sign-word));
+      font: var(--weight-regular) var(--size-sign-word) / var(--size-sign-word) var(--font-display);
+      letter-spacing: var(--tracking-sign-word);
+    }
+    .bk__sign small {
+      display: block;
+      margin-top: var(--space-12);
+      font: var(--weight-semibold) var(--size-overline) / var(--line-overline) var(--font-text);
+      letter-spacing: var(--tracking-sign-small);
+    }
+
+    .bk__title { position: absolute; left: var(--layout-page-margin); bottom: var(--space-64); color: var(--color-base-white); }
+    .bk__title h2 { margin: 0; font: var(--weight-regular) var(--size-book-title) / var(--line-book-title) var(--font-display); }
+    .bk__title p {
+      margin: var(--space-20) 0 0;
+      font: var(--weight-regular) var(--size-overline) / var(--line-overline) var(--font-text);
+      letter-spacing: var(--tracking-overline);
+      text-transform: uppercase;
+    }
+
+    .bk__left {
+      position: absolute;
+      left: var(--layout-page-margin);
+      top: var(--book-left-top);
+      bottom: var(--space-40);
+      width: var(--book-left-width);
+    }
+    .bk__choice,
+    .bk__form { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+    .bk__choice.is-live,
+    .bk__form.is-live { pointer-events: auto; }
+
+    /* ---- "How would you like to start?" ---- */
+    .bk__eyebrow {
+      margin: 0 0 var(--space-20);
+      font: var(--weight-medium) var(--size-overline) / var(--line-overline) var(--font-text);
+      letter-spacing: var(--tracking-overline-wide);
+      text-transform: uppercase;
+      color: var(--color-text-cocoa);
+    }
+    .bk__choice h3 { margin: 0 0 var(--space-32); font: var(--weight-regular) var(--size-heading-h2) / var(--line-heading-h2) var(--font-display); }
+    .bk__opt {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: var(--space-8) var(--space-24);
+      width: 100%;
+      margin-bottom: var(--space-16);
+      padding: var(--space-28);
+      border: 1px solid var(--color-base-sand);
+      border-radius: var(--radius-md);
+      background: var(--color-base-white);
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color .35s, border-color .35s;
+    }
+    .bk__opt b { font: var(--weight-regular) var(--size-book-option) / var(--line-book-option) var(--font-display); }
+    .bk__opt span { grid-column: 1; font: var(--weight-regular) var(--size-body-l) / var(--line-body-l) var(--font-text); color: var(--color-text-cocoa); }
+    .bk__opt em {
+      grid-column: 1;
+      margin-top: var(--space-8);
+      font: normal var(--weight-medium) var(--size-overline) / var(--line-overline) var(--font-text);
+      letter-spacing: var(--tracking-overline);
+      text-transform: uppercase;
+      color: var(--color-accent-caramel);
+    }
+    .bk__opt i {
+      grid-column: 2;
+      grid-row: 1 / 4;
+      display: grid;
+      place-items: center;
+      width: var(--book-option-icon);
+      height: var(--book-option-icon);
+      border-radius: 50%;
+      background: var(--color-text-espresso);
+      color: var(--color-base-white);
+      transition: transform var(--duration-bar) var(--ease-out), background-color .35s;
+    }
+    .bk__opt:hover, .bk__opt:focus-visible { background: var(--color-base-linen); border-color: var(--color-base-stone); }
+    .bk__opt:hover i, .bk__opt:focus-visible i { transform: translateX(6px); background: var(--color-accent-caramel); }
+    .bk__note { margin: var(--space-20) 0 0; font: var(--weight-regular) var(--size-body-m) / var(--line-body-l) var(--font-text); color: var(--color-text-cocoa); }
+
+    /* ---- the form ---- */
+    .bk__form {
+      display: flex;
+      flex-direction: column;
+      padding: var(--space-28) var(--space-32) var(--space-24);
+      border-radius: var(--radius-md);
+      background: var(--color-base-linen);
+    }
+    .bk__seg { display: grid; grid-template-columns: 1fr 1fr; padding: var(--space-4); border-radius: var(--radius-full); background: var(--color-base-sand); }
+    .bk__seg button {
+      height: var(--book-control-height);
+      border: 0;
+      border-radius: var(--radius-full);
+      background: none;
+      font: var(--weight-medium) var(--size-body-m) / var(--line-body-m) var(--font-text);
+      color: var(--color-text-cocoa);
+      cursor: pointer;
+      transition: background-color .35s, color .35s;
+    }
+    .bk__seg button[aria-pressed='true'] { background: var(--color-text-espresso); color: var(--color-base-white); }
+    .bk__steps {
+      display: flex;
+      gap: var(--space-20);
+      margin: var(--space-24) 0 0;
+      padding: 0 0 var(--space-16);
+      list-style: none;
+      border-bottom: 1px solid var(--color-base-stone);
+      font: var(--weight-regular) var(--size-overline) / var(--line-overline) var(--font-text);
+      letter-spacing: var(--tracking-overline);
+      text-transform: uppercase;
+      color: var(--color-text-cocoa);
+    }
+    .bk__steps li[aria-current='step'] { color: var(--color-text-espresso); }
+    .bk__status { display: none; }
+    .bk__steps li.done { color: var(--color-accent-caramel); }
+    .bk__body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--space-24) var(--space-4) var(--space-4); scrollbar-width: thin; scrollbar-color: var(--color-base-stone) transparent; }
+
+    .bk h4 { margin: 0 0 var(--space-16); font: var(--weight-regular) var(--size-heading-h3) / var(--line-heading-h3) var(--font-display); }
+    .bk h4 small { margin-left: var(--space-8); font: var(--weight-regular) var(--size-body-m) / 1 var(--font-text); color: var(--color-text-cocoa); }
+    .bk button { font-family: var(--font-text); color: inherit; cursor: pointer; }
+    .bk button:focus-visible, .bk a:focus-visible { outline: 2px solid var(--color-accent-caramel); outline-offset: 2px; }
+
+    .bk-trs { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-8); margin-bottom: var(--space-24); }
+    .bk-tr {
+      min-height: var(--book-tr-height);
+      padding: var(--space-8) var(--space-12);
+      border: 1px solid var(--color-base-stone);
+      border-radius: var(--radius-sm);
+      background: var(--color-base-white);
+      text-align: left;
+      font: var(--weight-medium) var(--size-body-m) / var(--line-body-s) var(--font-text);
+      transition: background-color .3s, border-color .3s, color .3s;
+    }
+    .bk-tr small { display: block; margin-top: var(--space-4); font-size: var(--size-body-s); font-weight: var(--weight-regular); color: var(--color-text-cocoa); }
+    .bk-tr[aria-pressed='true'] { background: var(--color-text-espresso); border-color: var(--color-text-espresso); color: var(--color-base-white); }
+    .bk-tr[aria-pressed='true'] small { color: var(--color-base-sand); }
+
+    .bk-chips { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-bottom: var(--space-24); }
+    .bk-chip {
+      height: var(--book-chip-height);
+      padding: 0 var(--space-16);
+      border: 1px solid var(--color-base-stone);
+      border-radius: var(--radius-full);
+      background: var(--color-base-white);
+      font-size: var(--size-body-m);
+      transition: background-color .3s, color .3s;
+    }
+    .bk-chip[aria-pressed='true'] { background: var(--color-text-espresso); border-color: var(--color-text-espresso); color: var(--color-base-white); }
+
+    .bk-ns { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-8); }
+    .bk-n {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-8);
+      padding: var(--space-12) var(--space-4) var(--space-8);
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: none;
+      font-size: var(--size-body-s);
+      line-height: var(--line-body-s);
+      text-align: center;
+    }
+    .bk-n img, .bk-n .any {
+      display: grid;
+      place-items: center;
+      width: var(--book-avatar);
+      height: var(--book-avatar);
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--color-base-sand);
+      font: var(--weight-regular) var(--size-heading-h4) / 1 var(--font-display);
+      outline: 2px solid transparent;
+      outline-offset: 3px;
+      transition: transform .45s cubic-bezier(.2, .7, .2, 1), outline-color .35s;
+    }
+    .bk-n:hover:not(:disabled) img, .bk-n:hover:not(:disabled) .any { transform: scale(1.06); }
+    .bk-n[aria-pressed='true'] img, .bk-n[aria-pressed='true'] .any { transform: scale(1.08); outline-color: var(--color-text-espresso); }
+    .bk-n small { font-size: var(--size-body-s); color: var(--color-text-cocoa); }
+    .bk-n[aria-pressed='true'] { font-weight: var(--weight-medium); }
+    .bk-n:disabled { opacity: .38; cursor: not-allowed; }
+
+    .bk-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-8); margin-bottom: var(--space-24); }
+    .bk-day {
+      height: var(--space-64);
+      border: 1px solid var(--color-base-stone);
+      border-radius: var(--radius-sm);
+      background: var(--color-base-white);
+      font-size: var(--size-body-s);
+      line-height: var(--line-body-s);
+      color: var(--color-text-cocoa) !important;
+      transition: background-color .3s, color .3s;
+    }
+    .bk-day b { display: block; font-size: var(--size-book-day); font-weight: var(--weight-medium); color: var(--color-text-espresso); }
+    .bk-day.full b { color: var(--color-base-taupe); text-decoration: line-through; text-decoration-color: var(--color-base-taupe); }
+    .bk-day:disabled { background: transparent; border-style: dashed; cursor: not-allowed; opacity: .55; }
+    .bk-day[aria-pressed='true'] { background: var(--color-text-espresso); border-color: var(--color-text-espresso); color: var(--color-base-sand) !important; }
+    .bk-day[aria-pressed='true'] b { color: var(--color-base-white); }
+
+    .bk-times { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-8); }
+    .bk-time {
+      height: var(--book-control-height);
+      border: 1px solid var(--color-base-stone);
+      border-radius: var(--radius-full);
+      background: var(--color-base-white);
+      font-size: var(--size-body-m);
+      font-variant-numeric: tabular-nums;
+      transition: background-color .3s, color .3s;
+    }
+    .bk-time[aria-pressed='true'] { background: var(--color-text-espresso); border-color: var(--color-text-espresso); color: var(--color-base-white); }
+    .bk-sk { border-color: transparent; background: var(--color-base-sand); animation: bk-sk 1s ease-in-out infinite alternate; }
+    @keyframes bk-sk { from { opacity: .45; } to { opacity: 1; } }
+
+    .bk-empty, .bk-alert { padding: var(--space-24); border: 1px dashed var(--color-base-taupe); border-radius: var(--radius-md); background: var(--color-base-white); }
+    .bk-alert { margin-bottom: var(--space-16); padding: var(--space-20); border-style: solid; border-left: 3px solid var(--color-accent-caramel); }
+    .bk-empty b, .bk-alert b { display: block; font: var(--weight-regular) var(--size-heading-h4) / var(--line-heading-h4) var(--font-display); }
+    .bk-empty p, .bk-alert p { margin: var(--space-8) 0 var(--space-16); font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text); color: var(--color-text-cocoa); }
+    .bk-empty .row, .bk-alert .row { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+    .bk-btn {
+      display: inline-flex;
+      align-items: center;
+      height: var(--book-control-height);
+      padding: 0 var(--space-20);
+      border: 1px solid var(--color-text-espresso);
+      border-radius: var(--radius-full);
+      background: none;
+      font: var(--weight-medium) var(--size-body-m) / 1 var(--font-text);
+      color: var(--color-text-espresso);
+      text-decoration: none;
+      transition: background-color .3s, color .3s;
+    }
+    .bk-btn.dark { background: var(--color-text-espresso); color: var(--color-base-white); }
+    .bk-btn:hover { background: var(--color-accent-caramel); border-color: var(--color-accent-caramel); color: var(--color-base-white); }
+
+    .bk-fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-16) var(--space-12); }
+    .bk-f { display: flex; flex-direction: column; gap: var(--space-8); font-size: var(--size-body-s); letter-spacing: .04em; color: var(--color-text-cocoa); }
+    .bk-f.wide { grid-column: 1 / -1; }
+    .bk-f input, .bk-f textarea {
+      width: 100%;
+      height: var(--book-field-height);
+      padding: 0 var(--space-16);
+      border: 1px solid var(--color-base-stone);
+      border-radius: var(--radius-sm);
+      background: var(--color-base-white);
+      font: var(--weight-regular) var(--size-body-l) / var(--line-body-l) var(--font-text);
+      letter-spacing: 0;
+      color: var(--color-text-espresso);
+    }
+    .bk-f textarea { height: var(--book-note-height); padding: var(--space-12) var(--space-16); resize: none; }
+    .bk-f input:focus, .bk-f textarea:focus { outline: none; border-color: var(--color-text-espresso); }
+    .bk-f.err input { border-color: var(--color-feedback-terracotta); }
+    .bk-f .msg { display: none; font-size: var(--size-body-s); color: var(--color-feedback-terracotta); }
+    .bk-f.err .msg { display: block; }
+    .bk-sum { margin-top: var(--space-16); padding: var(--space-16); border-radius: var(--radius-sm); background: var(--color-base-sand); font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text); }
+    .bk-sum b { font-weight: var(--weight-medium); }
+
+    .bk__foot { display: flex; align-items: center; gap: var(--space-12); padding-top: var(--space-16); border-top: 1px solid var(--color-base-stone); }
+    .bk__foot p { margin: 0 auto 0 0; font: var(--weight-regular) var(--size-body-m) / var(--line-body-m) var(--font-text); color: var(--color-text-cocoa); }
+    .bk__foot p b { display: block; font-weight: var(--weight-medium); color: var(--color-text-espresso); }
+    .bk-back { height: var(--card-go-height); padding: 0 var(--space-20); border: 0; background: none; font-size: var(--size-body-m); color: var(--color-text-cocoa) !important; }
+    .bk-next {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-12);
+      height: var(--card-go-height);
+      padding: 0 var(--space-8) 0 var(--space-24);
+      border: 0;
+      border-radius: var(--radius-full);
+      background: var(--color-text-espresso);
+      color: var(--color-base-white) !important;
+      font: var(--weight-medium) var(--size-label-l) / var(--line-label-l) var(--font-text);
+      white-space: nowrap;
+      transition: background-color .35s, opacity .35s;
+    }
+    .bk-next i { display: grid; place-items: center; width: var(--card-go-icon); height: var(--card-go-icon); border-radius: 50%; background: var(--color-base-white); color: var(--color-text-espresso); }
+    .bk-next:hover:not(:disabled) { background: var(--color-accent-caramel); }
+    .bk-next:disabled { opacity: .35; cursor: not-allowed; }
+    .bk-next[aria-busy='true'] { opacity: 1; cursor: progress; }
+    .bk-next .spin { width: var(--book-spin); height: var(--book-spin); border: 1.6px solid var(--color-base-stone); border-top-color: var(--color-text-espresso); border-radius: 50%; animation: bk-spin .8s linear infinite; }
+    @keyframes bk-spin { to { transform: rotate(360deg); } }
+    .bk-hint { font-size: var(--size-body-s); color: var(--color-accent-caramel); }
+
+  /* Mobile 375 (prototype-mobile): the same pinned stage. The entrance photo fills the screen, then folds up into
+     a band on top; the choice and then the form come in under it */
+  @media (max-width: 1023.98px) {
+    .bk__frame { inset: var(--space-16); }
+    .bk__nurse { display: none; }   /* phones: the band keeps the entrance photo, no nurse portrait */
+    .bk__sign { left: 50%; top: var(--space-32); gap: var(--space-12); }
+    .bk__sign svg { width: var(--space-48); height: var(--space-48); }
+    .bk__sign b { font-size: var(--m-book-sign-word); line-height: var(--m-book-sign-word); }
+    .bk__sign small { margin-top: var(--space-8); font-size: var(--m-book-sign-small); }
+    .bk__title { left: var(--space-28); right: var(--space-28); bottom: calc(var(--space-32) + var(--space-4)); }
+    .bk__title h2 { font: var(--weight-regular) var(--size-headline) / var(--line-headline) var(--font-display); }
+    .bk__title p { margin-top: var(--space-12); font-size: var(--size-body-s); line-height: var(--space-20); }
+    .bk__left { left: var(--space-16); right: var(--space-16); width: auto; top: calc(var(--space-16) + (var(--m-book-band) + var(--space-8)) * (1 - var(--bk-up, 0))); bottom: var(--space-12); }
+    .bk__choice { padding: 0 var(--space-8); }
+    .bk__choice h3 { margin-bottom: var(--space-24); font-size: var(--size-heading-h3); line-height: var(--line-heading-h3); }
+    .bk__opt { padding: var(--space-24); }
+    .bk__opt b { font-size: var(--size-heading-h4); line-height: var(--line-heading-h4); }
+    .bk__opt span { font-size: var(--size-body-m); line-height: var(--line-body-m); }
+    .bk__opt i { width: var(--space-40); height: var(--space-40); }
+
+    .bk__form { padding: var(--space-16); }
+    .bk__seg button { height: var(--space-40); font-size: var(--size-body-s); }
+    .bk__steps { gap: var(--space-12); margin-top: var(--space-16); padding-bottom: var(--space-12); font-weight: var(--weight-medium); }
+    /* the booking summary sits under the steps; the bottom bar keeps only Back and Next */
+    .bk__status { display: block; margin: var(--space-12) 0 0; font: var(--weight-regular) var(--size-body-s) / var(--line-body-s) var(--font-text); color: var(--color-text-cocoa); }
+    .bk__status b { font-weight: var(--weight-medium); color: var(--color-text-espresso); }
+    .bk__foot p { display: none; }
+    .bk__body { padding-top: var(--space-16); }
+    .bk h4 { margin-bottom: var(--space-8); font-size: var(--size-heading-h4); line-height: var(--line-heading-h4); }
+    /* treatments are pills like the consultation chips, two per row: name, price under it */
+    .bk-trs { grid-template-columns: 1fr 1fr; gap: var(--space-8); margin-bottom: var(--space-12); }
+    .bk-tr { min-height: 0; height: var(--space-40); padding: 0 var(--space-12) 0 var(--space-16); border-radius: var(--radius-full); font: var(--weight-regular) var(--size-body-s) / var(--line-body-s) var(--font-text); }
+    .bk-tr small { margin-top: 0; white-space: nowrap; }
+    /* step 1 fits one phone screen: smaller chips, nurses in two tight rows */
+    .bk-chips { gap: var(--space-8) var(--space-4); margin-bottom: var(--space-16); }
+    .bk-chip { height: var(--space-32); padding: 0 var(--space-12); font-size: var(--size-body-s); }
+    .bk-ns { grid-template-columns: repeat(3, 1fr); row-gap: 0; }
+    .bk-n { gap: var(--space-4); padding: var(--space-8) var(--space-4) var(--space-4); }
+    .bk-n img, .bk-n .any { margin-bottom: var(--space-8); }   /* room for the ring of the picked nurse above her name */
+    .bk-n img, .bk-n .any { width: var(--space-40); height: var(--space-40); }
+    .bk-days { gap: var(--space-4); }
+    .bk-day { height: calc(var(--space-48) + var(--space-4)); font-size: var(--size-overline); line-height: var(--space-12); }
+    .bk-day b { font-size: var(--size-body-l); }
+    .bk-times { grid-template-columns: repeat(3, 1fr); }
+    /* step 3 fits one phone screen: each label sits right on its field, fields and the summary closer together */
+    .bk-fields { grid-template-columns: 1fr; gap: var(--space-8); }
+    .bk-f { gap: var(--space-4); line-height: var(--line-body-s); }
+    .bk-f input { height: var(--space-40); }
+    .bk-f textarea { height: var(--space-48); padding: var(--space-8) var(--space-16); }
+    .bk-sum { margin-top: var(--space-12); padding: var(--space-12) var(--space-16); font-size: var(--size-body-s); line-height: var(--line-body-s); }
+    /* one row: the summary on the left, Back and Next on the right, centred on each other */
+    .bk__foot { gap: var(--space-8); justify-content: space-between; }   /* Back on the left, Next on the right */
+    .bk__foot p { flex: 1; min-width: 0; font-size: var(--size-body-s); line-height: var(--line-body-s); }
+    /* the summary takes the first row; Next fills the second (next to Back from step 2), so it never jumps */
+    .bk-back { height: var(--space-48); padding: 0 var(--space-8) 0 0; }
+    .bk-next { flex: none; height: var(--space-48); padding-left: var(--space-20); font-size: var(--size-body-m); }
+  }
+
+  /* with motion off the stage does not move: the photo stays narrow and the form shows straight away */
+  @media (prefers-reduced-motion: reduce) {
+    .bk__pin { height: 100vh; }
+    .bk__frame { clip-path: inset(0 0 0 var(--book-narrow) round 16px); }
+    .bk__shade, .bk__title { opacity: 0; }
+    .bk__form { opacity: 1; pointer-events: auto; }
+    .bk__nurse { clip-path: none; }
+    .bk-sk, .bk-next .spin { animation: none; }
+  }
+  @media (max-width: 1023.98px) and (prefers-reduced-motion: reduce) {
+    .bk__frame { clip-path: inset(0 0 calc(100% - var(--m-book-band)) 0 round 16px); }
+  }
+</style>

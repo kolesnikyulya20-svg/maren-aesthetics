@@ -1,0 +1,9 @@
+{
+  "title": ["The", "clinic"],
+  "text": "Three rooms and a lounge on Montana Avenue, Santa Monica. Open since 2018.",
+  "points": [
+    { "title": "Daylight rooms", "text": "Every treatment room has a window. We judge results in daylight, the light you will be seen in.", "image": "clinic/clinic-room.jpg", "alt": "A sunlit treatment room at Maren with a white chair and oak cabinets" },
+    { "title": "One nurse, start to finish", "text": "The nurse who plans your treatment is the one who does it, and the one who checks on you two weeks later.", "image": "clinic/clinic-arch.jpg", "alt": "A quiet corridor at Maren leading through an arch into a treatment room" },
+    { "title": "Nothing rushed", "text": "Every visit is booked 15 minutes longer than the treatment. Sit down, ask questions, have a cup of tea.", "image": "clinic/clinic-lounge.jpg", "alt": "The reception lounge at Maren with an oak desk, linen armchairs and an olive tree" }
+  ]
+}
