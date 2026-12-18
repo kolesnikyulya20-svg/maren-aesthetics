@@ -21,7 +21,7 @@ import { asset } from '../../lib/image';
       <div class="tm__cards">
         {team.nurses.map((n) => (
           <article class="tm__card" tabindex="0" aria-label={`${n.name}, ${n.role}`} data-card>
-            <Image src={asset(n.image)} alt={n.alt} widths={[620]} sizes="310px" />
+            <Image src={asset(n.image)} alt={n.alt} widths={[620]} sizes="310px" loading="eager" />
             <div class="tm__tag" aria-hidden="true"><b>{n.name}</b><span>{n.role}</span></div>
             <div class="tm__info">
               <b>{n.name}</b><span>{n.role}</span>

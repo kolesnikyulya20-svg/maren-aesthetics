@@ -28,7 +28,7 @@ const count = tr.items.length;
     <div class="tr__stage">
       {tr.items.map((t, i) => (
         <button class="tr__card" type="button" aria-label={`${t.name}: ${tr.view.toLowerCase()}`} data-card>
-          <Image class="tr__photo" style={`--focus:${t.focus}`} src={asset(t.image)} alt="" widths={[1400, 2400]} sizes="100vw" loading={i ? 'lazy' : 'eager'} />
+          <Image class="tr__photo" style={`--focus:${t.focus}`} src={asset(t.image)} alt="" widths={[1400, 2400]} sizes="100vw" loading="eager" />
           <span class="tr__text">
             <span class="tr__num">/{pad(i + 1)}</span>
             <span class="tr__name">{t.name}</span>

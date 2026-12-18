@@ -18,7 +18,7 @@ const pad = (k: number) => String(k).padStart(2, '0');
 
       <div class="cn__frame" data-frame>
         {clinic.points.map((p, k) => (
-          <Image class:list={['cn__img', { 'is-on': k === 0 }]} src={asset(p.image)} alt={p.alt} widths={[1400, 2400]} sizes="100vw" data-img />
+          <Image class:list={['cn__img', { 'is-on': k === 0 }]} src={asset(p.image)} alt={p.alt} widths={[1400, 2400]} sizes="100vw" loading="eager" data-img />
         ))}
         <div class="cn__over" data-over>
           <div class="cn__row" data-row>

@@ -16,7 +16,7 @@ const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
   <div class="bk__pin" data-pin>
     <div class="bk__stage">
       <div class="bk__frame" data-frame>
-        <Image class="bk__photo" src={asset(book.photo.src)} alt={book.photo.alt} widths={[1400, 2400]} sizes="100vw" />
+        <Image class="bk__photo" src={asset(book.photo.src)} alt={book.photo.alt} widths={[1400, 2400]} sizes="100vw" loading="eager" />
         <div class="bk__sign" aria-hidden="true">
           <svg width="76" height="76" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="5" /><path d="M14 68 C30 68 40 47 58 51 C75 55 85 74 106 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" /><circle cx="98" cy="22" r="11" fill="currentColor" /></svg>
           <div><b>{book.sign.word}</b><small>{book.sign.small}</small></div>

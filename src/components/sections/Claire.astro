@@ -9,7 +9,7 @@ import { asset } from '../../lib/image';
 ---
 <section class="cl" id="claire" aria-labelledby="cl-title" data-cl>
   <div class="cl__stage" data-stage>
-    <Image class="cl__bg" src={asset(claire.background.src)} alt={claire.background.alt} widths={[1400, 2400]} sizes="100vw" data-bg />
+    <Image class="cl__bg" src={asset(claire.background.src)} alt={claire.background.alt} widths={[1400, 2400]} sizes="100vw" loading="eager" data-bg />
 
     <div class="cl__panel cl__panel--left" data-panel>
       <h2 class="cl__title" id="cl-title">
