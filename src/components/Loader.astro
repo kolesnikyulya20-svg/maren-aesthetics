@@ -41,8 +41,9 @@ import loader from '../content/loader.json';
     const t0 = performance.now();
     addEventListener('load', () => (loaded = true));
     (function tick(now: number) {
-      const tp = Math.min(1, (now - t0) / 1400), p = loading.frames;
-      const cap = loaded && p >= 1 && tp >= 1 ? 100 : Math.min(99, tp * 30 + p * 69);   // page load only unlocks the final 100
+      const late = now - t0 > 10000;   // slow network: open after 10 s anyway, the rest keeps loading behind the page
+      const tp = Math.min(1, (now - t0) / 1400), p = late ? 1 : loading.frames;
+      const cap = (loaded || late) && p >= 1 && tp >= 1 ? 100 : Math.min(99, tp * 30 + p * 69);   // page load only unlocks the final 100
       v = Math.min(cap, v + (cap - v) * 0.08 + 0.15);
       count.textContent = String(Math.floor(v));
       if (v < 100) requestAnimationFrame(tick);

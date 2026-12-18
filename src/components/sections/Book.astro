@@ -388,8 +388,8 @@ const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
   /* the form body is drawn by the script, so these rules are global, all under .bk */
   .bk { position: relative; background: var(--color-base-white); color: var(--color-text-espresso); }
 
-    .bk__pin { height: calc(100vh + var(--bk-scroll)); }
-    .bk__stage { position: sticky; top: 0; height: 100vh; overflow: clip; }
+    .bk__pin { height: calc(100svh + var(--bk-scroll)); }
+    .bk__stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
 
     .bk__frame {
       position: absolute;
@@ -772,7 +772,7 @@ const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
 
   /* with motion off the stage does not move: the photo stays narrow and the form shows straight away */
   @media (prefers-reduced-motion: reduce) {
-    .bk__pin { height: 100vh; }
+    .bk__pin { height: 100svh; }
     .bk__frame { clip-path: inset(0 0 0 var(--book-narrow) round 16px); }
     .bk__shade, .bk__title { opacity: 0; }
     .bk__form { opacity: 1; pointer-events: auto; }

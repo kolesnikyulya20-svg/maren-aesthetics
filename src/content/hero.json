@@ -23,6 +23,7 @@
     "ext": ".webp",
     "count": 121,
     "width": 1904,
-    "height": 1084
+    "height": 1084,
+    "mobile": { "path": "/hero/frames-m/f", "width": 1152, "height": 656 }
   }
 }

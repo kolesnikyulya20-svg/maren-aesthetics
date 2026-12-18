@@ -191,16 +191,16 @@ const count = tr.items.length;
 
     /* ---- pinned stage; a card is min(700, window − 200) tall and centred, the controls hang 32 below it ---- */
     .tr__wrap {
-      --ph: min(var(--card-max-height), 100vh - 2 * (var(--space-96) + var(--space-4)));   /* 100 above, 100 below for the controls */
-      --pt: round((100vh - var(--ph)) / 2, 1px);   /* whole pixels, no half-pixel edges */
+      --ph: min(var(--card-max-height), 100svh - 2 * (var(--space-96) + var(--space-4)));   /* 100 above, 100 below for the controls */
+      --pt: round((100svh - var(--ph)) / 2, 1px);   /* whole pixels, no half-pixel edges */
       --cb: calc(var(--pt) + var(--ph) + var(--space-32));   /* top of the controls row, Figma: 32 under the card */
       position: relative;
-      height: calc(100vh + (var(--count) - 1) * 60vh);
+      height: calc(100svh + (var(--count) - 1) * 60svh);
     }
     .tr__stage {
       position: sticky;
       top: 0;
-      height: 100vh;
+      height: 100svh;
       overflow: clip;
     }
 

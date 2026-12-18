@@ -72,11 +72,11 @@ import { asset } from '../../lib/image';
     color: var(--color-text-espresso);
   }
 
-    .tm__pin { height: 260vh; }   /* one screen + 1.6 screens of scroll, as in the prototype */
+    .tm__pin { height: 260svh; }   /* one screen + 1.6 screens of scroll, as in the prototype */
     .tm__stage {
       position: sticky;
       top: 0;
-      height: 100vh;
+      height: 100svh;
       overflow: clip;
     }
 
@@ -133,7 +133,7 @@ import { asset } from '../../lib/image';
     }
     .tm__card {
       position: relative;
-      height: min(var(--team-card-max-height), 100vh - var(--team-card-room));
+      height: min(var(--team-card-max-height), 100svh - var(--team-card-room));
       border-radius: var(--radius-md);
       overflow: hidden;
       background: var(--color-base-sand);
@@ -214,7 +214,7 @@ import { asset } from '../../lib/image';
     .tm__eyebrow { left: var(--space-24); top: calc(var(--space-64) + var(--space-20)); }
     .tm__title { font: var(--weight-regular) var(--size-heading-h2) / var(--line-heading-h2) var(--font-display); }
     .tm__cards { left: var(--space-16); right: var(--space-16); top: auto; bottom: calc(var(--space-64) + var(--space-4)); grid-template-columns: 1fr 1fr; gap: var(--space-12); transform: none; }
-    .tm__card { height: calc((100vh - var(--m-team-card-room)) / 2); }
+    .tm__card { height: calc((100svh - var(--m-team-card-room)) / 2); }
     .tm__tag,
     .tm__info { left: var(--space-8); right: var(--space-8); bottom: var(--space-8); border-radius: var(--radius-sm); }
     .tm__tag { padding: var(--space-12) var(--space-16); }
