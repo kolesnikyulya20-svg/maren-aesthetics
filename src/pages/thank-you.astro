@@ -75,10 +75,6 @@ const tips = (list: { title: string; text: string }[], key: string) => ({ list, 
     <section class="ty__here" aria-labelledby="ty-here">
       <div class="ty__door">
         <Image src={asset(ty.here.photo.src)} alt={ty.here.photo.alt} widths={[640, 1280]} sizes="640px" />
-        <div class="ty__sign" aria-hidden="true">
-          <svg width="76" height="76" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="5" /><path d="M14 68 C30 68 40 47 58 51 C75 55 85 74 106 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" /><circle cx="98" cy="22" r="11" fill="currentColor" /></svg>
-          <div><b>{book.sign.word}</b><small>{book.sign.small}</small></div>
-        </div>
       </div>
       <div class="ty__dir">
         <h2 id="ty-here">{ty.here.title}</h2>
@@ -291,30 +287,6 @@ const tips = (list: { title: string; text: string }[], key: string) => ({ list, 
   .ty__here { display: grid; gap: var(--space-48); align-items: center; padding: var(--space-64) var(--layout-page-margin); }
   .ty__door { position: relative; overflow: hidden; aspect-ratio: 8 / 5; border-radius: var(--radius-md); }
   .ty__door img { width: 100%; height: 100%; object-fit: cover; }
-  .ty__sign {
-    position: absolute;
-    left: var(--ty-sign-x);
-    top: var(--ty-sign-top);
-    display: flex;
-    align-items: center;
-    gap: var(--space-24);
-    transform: translateX(-50%) scale(var(--ty-sign-scale));
-    transform-origin: top center;
-    color: var(--color-accent-caramel);
-    filter: var(--shadow-sign);
-  }
-  .ty__sign b {
-    display: block;
-    margin-right: calc(-1 * var(--tracking-sign-word));
-    font: var(--weight-regular) var(--size-sign-word) / var(--size-sign-word) var(--font-display);
-    letter-spacing: var(--tracking-sign-word);
-  }
-  .ty__sign small {
-    display: block;
-    margin-top: var(--space-12);
-    font: var(--weight-semibold) var(--size-overline) / var(--line-overline) var(--font-text);
-    letter-spacing: var(--tracking-sign-small);
-  }
   .ty__dir { display: flex; flex-direction: column; gap: var(--space-24); }
   .ty__dir div { display: flex; flex-direction: column; gap: var(--space-8); }
   .ty__dir span { font: var(--weight-regular) var(--size-overline) / var(--line-overline) var(--font-text); letter-spacing: var(--tracking-overline); text-transform: uppercase; color: var(--color-text-cocoa); }

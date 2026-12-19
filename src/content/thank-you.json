@@ -113,8 +113,8 @@
   "here": {
     "title": "Getting here",
     "photo": {
-      "src": "menu/clinic-front-v6.jpg",
-      "alt": "The Maren entrance on Montana Avenue: oak door, an olive tree in a terracotta pot and the brass MAREN sign"
+      "src": "menu/clinic-front-v7.jpg",
+      "alt": "The Maren entrance on Montana Avenue: oak door, an olive tree in a terracotta pot and the brass MAREN plaque beside the door"
     },
     "rows": [
       {
@@ -127,7 +127,7 @@
       },
       {
         "label": "Entrance",
-        "text": "The oak door with an olive tree beside it, under the brass MAREN sign."
+        "text": "The oak door with an olive tree beside it, next to the brass MAREN plaque."
       }
     ]
   },

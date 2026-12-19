@@ -17,10 +17,6 @@ const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
     <div class="bk__stage">
       <div class="bk__frame" data-frame>
         <Image class="bk__photo" src={asset(book.photo.src)} alt={book.photo.alt} widths={[1400, 2400]} sizes="100vw" loading="eager" />
-        <div class="bk__sign" aria-hidden="true">
-          <svg width="76" height="76" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="5" /><path d="M14 68 C30 68 40 47 58 51 C75 55 85 74 106 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" /><circle cx="98" cy="22" r="11" fill="currentColor" /></svg>
-          <div><b>{book.sign.word}</b><small>{book.sign.small}</small></div>
-        </div>
         {book.nurses.map((n) => (
           <Image class="bk__nurse" src={asset(n.photo)} alt={n.alt} widths={[900, 1400, 1800]} sizes="712px" style={`object-position:${n.photoPos}`} data-nurse={n.id} />
         ))}
@@ -76,24 +72,6 @@ const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
   const fill = (s: string, v: Record<string, string | number> = {}) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
   const clamp = (t: number) => Math.max(0, Math.min(1, t)), ease = (t: number) => t * t * (3 - 2 * t);
 
-  // ---------- the brass sign belongs to the wall in the photo ----------
-  // Placed for the 1392×852 frame in Figma; on any other frame the photo is cropped and scaled differently
-  // (object-fit: cover, object-position 62% 0%: anchored to the top so the sign is never cut off on wide windows),
-  // so the sign follows the photo instead of fixed px.
-  const photo = $<HTMLImageElement>('.bk__photo'), sign = $('.bk__sign');
-  const REF = { w: 1392, h: 852, x: 940, y: 28 }, POS = { x: 0.62, y: 0 };
-  function placeSign() {
-    const ratio = (photo.naturalHeight || +photo.getAttribute('height')!) / (photo.naturalWidth || +photo.getAttribute('width')!);
-    const cover = (w: number, h: number) => { const s = Math.max(w, h / ratio); return { s, ox: (w - s) * POS.x, oy: (h - s * ratio) * POS.y }; };
-    const r = cover(REF.w, REF.h), c = cover(frame.clientWidth, frame.clientHeight);
-    sign.style.left = `${c.ox + ((REF.x - r.ox) / r.s) * c.s}px`;
-    sign.style.top = `${c.oy + ((REF.y - r.oy) / r.s) * c.s}px`;
-    sign.style.setProperty('--sign-scale', String(c.s / r.s));
-  }
-  if (matchMedia('(min-width: 1024px)').matches) {   // mobile: the sign sits centred at the top of the band (CSS)
-    new ResizeObserver(placeSign).observe(frame);
-    photo.addEventListener('load', placeSign);
-  }
 
   // ---------- pinned stage, scroll lengths in px as in the prototype ----------
   const A = 700, B0 = 820, B = 460, HOLD = 520;
@@ -412,31 +390,6 @@ const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
     }
     .bk__shade { position: absolute; inset: 0; background: var(--color-overlay-espresso-28); pointer-events: none; }
 
-    /* brass letters on the travertine above the door */
-    .bk__sign {
-      position: absolute;
-      left: var(--book-sign-left);
-      top: var(--space-28);
-      display: flex;
-      align-items: center;
-      gap: var(--space-24);
-      transform: translateX(-50%) scale(var(--sign-scale, 1));
-      transform-origin: top center;
-      color: var(--color-accent-caramel);
-      filter: var(--shadow-sign);
-    }
-    .bk__sign b {
-      display: block;
-      margin-right: calc(-1 * var(--tracking-sign-word));
-      font: var(--weight-regular) var(--size-sign-word) / var(--size-sign-word) var(--font-display);
-      letter-spacing: var(--tracking-sign-word);
-    }
-    .bk__sign small {
-      display: block;
-      margin-top: var(--space-12);
-      font: var(--weight-semibold) var(--size-overline) / var(--line-overline) var(--font-text);
-      letter-spacing: var(--tracking-sign-small);
-    }
 
     .bk__title { position: absolute; left: var(--layout-page-margin); bottom: var(--space-64); color: var(--color-base-white); }
     .bk__title h2 { margin: 0; font: var(--weight-regular) var(--size-book-title) / var(--line-book-title) var(--font-display); }
@@ -717,10 +670,7 @@ const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
   @media (max-width: 1023.98px) {
     .bk__frame { inset: var(--space-16); }
     .bk__nurse { display: none; }   /* phones: the band keeps the entrance photo, no nurse portrait */
-    .bk__sign { left: 50%; top: var(--space-32); gap: var(--space-12); }
-    .bk__sign svg { width: var(--space-48); height: var(--space-48); }
-    .bk__sign b { font-size: var(--m-book-sign-word); line-height: var(--m-book-sign-word); }
-    .bk__sign small { margin-top: var(--space-8); font-size: var(--m-book-sign-small); }
+    .bk__photo { object-position: 30% 0%; }   /* phones: keep the brass plaque beside the door in frame */
     .bk__title { left: var(--space-28); right: var(--space-28); bottom: calc(var(--space-32) + var(--space-4)); }
     .bk__title h2 { font: var(--weight-regular) var(--size-headline) / var(--line-headline) var(--font-display); }
     .bk__title p { margin-top: var(--space-12); font-size: var(--size-body-s); line-height: var(--space-20); }

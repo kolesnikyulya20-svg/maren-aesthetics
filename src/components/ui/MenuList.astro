@@ -28,10 +28,6 @@ const side = ['left', 'right'];
           item.sign && i === 0 ? (
             <span class={`wn__preview wn__preview--${side[i]} wn__door`} data-for="0">
               <Image src={asset(src)} alt="" widths={[344]} sizes="172px" />
-              <span class="wn__sign" aria-hidden="true">
-                <svg width="76" height="76" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" /><path d="M14 68 C30 68 40 47 58 51 C75 55 85 74 106 64" /><circle class="wn__sign-dot" cx="98" cy="22" r="11" /></svg>
-                <span><b>{menu.sign.wordmark}</b><small>{menu.sign.tagline}</small></span>
-              </span>
             </span>
           ) : (
             <Image class={`wn__preview wn__preview--${side[i]}`} data-for="0" src={asset(src)} alt="" widths={[344]} sizes="172px" />
@@ -134,36 +130,8 @@ const side = ['left', 'right'];
       transform: none;
     }
 
-    /* the clinic front carries the same brass sign as the Book a visit photo, scaled to the thumbnail */
     .wn__door { display: block; overflow: hidden; }
-    .wn__door img { width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; }
-    .wn__sign {
-      position: absolute;
-      left: calc(var(--space-96) + var(--space-8));
-      top: var(--space-8);
-      display: flex;
-      align-items: center;
-      gap: var(--space-24);
-      color: var(--color-accent-caramel);
-      transform: translateX(-50%) scale(.2);
-      transform-origin: top center;
-      filter: drop-shadow(1px 2px 3px var(--color-overlay-espresso-30));
-    }
-    .wn__sign svg { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; }
-    .wn__sign .wn__sign-dot { fill: currentColor; stroke: none; }
-    .wn__sign b {
-      display: block;
-      font: var(--weight-regular) var(--size-heading-h2) / var(--line-heading-h2) var(--font-display);
-      letter-spacing: var(--tracking-label-wide);
-      margin-right: calc(-1 * var(--tracking-label-wide));
-    }
-    .wn__sign small {
-      display: block;
-      margin-top: var(--space-12);
-      font: var(--weight-semibold) var(--size-body-s) / 1 var(--font-text);
-      letter-spacing: .46em;
-      text-transform: uppercase;
-    }
+    .wn__door img { width: 100%; height: 100%; object-fit: cover; object-position: 40% 50%; }
   }
 
   /* Mobile 375 (prototype): a plain centred list, 52/60 rows, no hover previews */

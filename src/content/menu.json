@@ -12,7 +12,7 @@
       ]
     },
     { "label": "Reviews", "href": "#reviews", "previews": ["menu/reviews-card.jpg", "menu/reviews-client.jpg"] },
-    { "label": "Book a visit", "href": "#book", "previews": ["menu/clinic-front-v6.jpg", "claire/claire-client.jpg"], "sign": true }
+    { "label": "Book a visit", "href": "#book", "previews": ["menu/clinic-front-v7.jpg", "claire/claire-client.jpg"], "sign": true }
   ],
   "sign": { "wordmark": "MAREN", "tagline": "Aesthetic clinic" }
 }
